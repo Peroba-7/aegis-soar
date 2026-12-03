@@ -3,6 +3,34 @@
 Orquestrador de resposta a incidentes com guardrails, aprovação humana,
 máquina de estados e cadeia de auditoria encadeada por SHA-256.
 
+## Arquitetura
+
+```mermaid
+flowchart TD
+    SENSOR["Sensores<br/>(NetSentinel, Suricata, ...)"] -->|"POST /api/incidents<br/>(chave sensor)"| API
+
+    subgraph AEGIS["Aegis SOAR"]
+        API["API FastAPI"] --> AUTH{"Autenticação<br/>por papel"}
+        AUTH -->|analyst / sensor| ENGINE["Orquestrador"]
+        ENGINE --> DEDUP{"IP já ativo?"}
+        DEDUP -->|sim| MERGE["Soma ocorrência<br/>(escalona severidade)"]
+        DEDUP -->|não| GUARD{"Guardrails<br/>(allowlist, IP protegido)"}
+        GUARD -->|bloqueado| BLOCKED["BLOCKED_BY_POLICY"]
+        GUARD -->|ok| APPROVAL["AWAITING_APPROVAL"]
+        APPROVAL -->|analista aprova| EXEC["Executor (dry-run)"]
+        EXEC --> CONTAINED["CONTAINED"]
+        CONTAINED -->|TTL expira| ROLLBACK["ROLLED_BACK"]
+        ENGINE -.registra tudo.-> LEDGER[("Cadeia de auditoria<br/>SHA-256 encadeada")]
+        ENGINE --> DB[("SQLite")]
+    end
+
+    ANALYST["Analista"] -->|dashboard web| API
+```
+
+Fluxo: `RECEIVED → EVALUATING_GUARDRAILS → (BLOCKED_BY_POLICY | AWAITING_APPROVAL
+→ APPROVED → EXECUTING → CONTAINED → ROLLED_BACK)`. Cada passo é registrado na
+cadeia de auditoria, e qualquer alteração em um registro antigo quebra os hashes.
+
 ## Rodar
 
 ```powershell
