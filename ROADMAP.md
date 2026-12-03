@@ -9,7 +9,7 @@ deduplicacao, integracao com o NetSentinel, 41 testes. Tudo no GitHub.
 ## 1. Enxergar mais (inteligencia sobre o incidente)
 - [x] Enriquecimento por CVE: CISA KEV (explorada ativamente) + FIRST EPSS (probabilidade)
 - [ ] Enriquecimento de IP: reputacao (AbuseIPDB), pais, ASN, visto antes
-- [ ] Correlacao: ligar incidentes do mesmo atacante (ASN/tecnica/janela)
+- [x] Correlacao: campanhas por CVE ou tipo de evento numa janela
 - [~] Score de risco composto: severidade escala por KEV/EPSS (falta reputacao do IP e historico)
 
 ## 2. Agir de verdade (sair do dry-run com seguranca)
@@ -23,7 +23,7 @@ deduplicacao, integracao com o NetSentinel, 41 testes. Tudo no GitHub.
 - [ ] Migrar SQLite -> PostgreSQL quando o volume crescer
 
 ## 4. Provar e medir
-- [ ] Painel de metricas: MTTR, por sensor, por severidade, taxa de auto-aprovacao
+- [x] Painel de metricas: MTTR, por sensor, por severidade, taxa de auto-aprovacao
 - [ ] Exportar auditoria assinada (prova da cadeia SHA-256)
 - [ ] Linha do tempo por incidente, com evidencias
 

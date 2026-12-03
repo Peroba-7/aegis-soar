@@ -64,6 +64,17 @@ o incidente segue sem enriquecimento. Configure em `config/settings.yaml` → `e
 Exemplo para testar: envie um incidente com a CVE `CVE-2021-44228` (Log4Shell) —
 ela está no KEV e com EPSS altíssimo, então o Aegis a eleva a `CRITICAL`.
 
+## Correlação e métricas
+
+**Correlação de campanhas:** incidentes de IPs diferentes que compartilham a mesma
+CVE ou o mesmo tipo de evento, numa janela recente, são agrupados como uma campanha
+(selo `CAMPANHA ×N` e evento `INCIDENT_CORRELATED` na auditoria). Ajuda a ver 10
+alertas soltos como um ataque coordenado. Janela em `config/settings.yaml` → `correlation`.
+
+**Painel de métricas** (`GET /api/metrics`, seção *Métricas* no dashboard):
+tempo médio até conter (MTTR), taxa de auto-aprovação, incidentes com exploração ativa
+(KEV), número de campanhas, e distribuição por severidade, sensor e estado.
+
 ## Acesso (chaves de API)
 
 A API exige uma chave (`Authorization: Bearer aegis_...`). Só o hash SHA-256 fica no banco.

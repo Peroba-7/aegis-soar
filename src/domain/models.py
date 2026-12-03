@@ -81,4 +81,5 @@ class IncidentRecord(BaseModel):
     last_seen_at: datetime | None = None
     cve: str | None = None
     enrichment: dict[str, Any] | None = None
+    correlation: dict[str, Any] | None = None
     history: list[dict[str, Any]] = Field(default_factory=list)

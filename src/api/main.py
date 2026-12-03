@@ -50,6 +50,7 @@ def build_orchestrator(settings: Settings) -> Orchestrator:
         intel=intel,
         epss_high_threshold=settings.epss_high_threshold,
         epss_medium_threshold=settings.epss_medium_threshold,
+        correlation_window_seconds=settings.correlation_window_seconds,
         guardrails=GuardrailEngine(
             protected_cidrs=settings.protected_cidrs,
             auto_approve_severities=settings.auto_approve_severities,
@@ -163,6 +164,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/incidents/{incident_id}/rollback")
     def rollback(incident_id: str, d: Decision, p: Principal = Depends(require(ACT))) -> IncidentRecord:
         return soar.rollback(incident_id, actor(p, d), d.note)
+
+    @app.get("/api/metrics")
+    def metrics(_: Principal = Depends(require(READ))) -> dict:
+        return soar.metrics()
 
     @app.get("/api/audit")
     def audit(_: Principal = Depends(require(READ))) -> dict:

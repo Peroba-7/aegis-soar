@@ -50,6 +50,39 @@ async function act(id, action) {
   refresh();
 }
 
+function bars(obj, palette) {
+  const entries = Object.entries(obj || {});
+  if (!entries.length) return '<span class="muted">—</span>';
+  const max = Math.max(...entries.map(([, n]) => n));
+  return entries.map(([k, n]) =>
+    `<div class="bar-row"><span class="bar-label">${esc(k)}</span>` +
+    `<span class="bar"><span class="bar-fill ${palette?.[k] || ''}" style="width:${Math.round((n / max) * 100)}%"></span></span>` +
+    `<span class="bar-num">${n}</span></div>`).join("");
+}
+
+function fmtDuration(sec) {
+  if (sec == null) return "—";
+  if (sec < 90) return `${Math.round(sec)}s`;
+  if (sec < 5400) return `${(sec / 60).toFixed(1)} min`;
+  return `${(sec / 3600).toFixed(1)} h`;
+}
+
+function renderMetrics(m) {
+  const sevPalette = { CRITICAL: "f-bad", HIGH: "f-warn", MEDIUM: "f-info", LOW: "f-ok" };
+  $("#metrics").innerHTML = `
+    <div class="metric-tiles">
+      <div class="mt"><b>${fmtDuration(m.mttr_seconds)}</b><span>Tempo médio até conter (MTTR)</span></div>
+      <div class="mt"><b>${Math.round((m.auto_approval_rate || 0) * 100)}%</b><span>Auto-aprovação</span></div>
+      <div class="mt"><b>${m.kev_count || 0}</b><span>Com exploração ativa (KEV)</span></div>
+      <div class="mt"><b>${m.campaigns || 0}</b><span>Campanhas correlacionadas</span></div>
+    </div>
+    <div class="metric-cols">
+      <div><h3>Por severidade</h3>${bars(m.by_severity, sevPalette)}</div>
+      <div><h3>Por sensor</h3>${bars(m.by_sensor)}</div>
+      <div><h3>Por estado</h3>${bars(m.by_state)}</div>
+    </div>`;
+}
+
 function renderStats(list) {
   const count = (st) => list.filter((i) => st.includes(i.state)).length;
   const items = [
@@ -88,6 +121,13 @@ function threatBadges(i) {
   return out.join(" ");
 }
 
+function campaignBadge(i) {
+  const c = i.correlation;
+  if (!c || (c.count || 0) < 2) return "";
+  const ips = (c.related_ips || []).join(", ");
+  return ` <span class="campaign" title="Campanha '${esc(c.key)}' — também em: ${esc(ips)}">CAMPANHA ×${c.count}</span>`;
+}
+
 function renderIncidents(list) {
   $("#incidents").innerHTML = list.length ? list.map((i) => `
     <tr>
@@ -95,12 +135,12 @@ function renderIncidents(list) {
       <td>${esc(i.source_sensor)}<br><small>${esc(i.event_type)}</small></td>
       <td>${esc(i.target_ip)}${i.occurrences > 1 ? ` <span class="count" title="Visto ${i.occurrences} vezes">×${i.occurrences}</span>` : ""}</td>
       <td class="sev-${esc(i.severity)}">${esc(i.severity)}</td>
-      <td>${threatBadges(i)}</td>
+      <td>${threatBadges(i)}${campaignBadge(i)}</td>
       <td><span class="pill s-${esc(i.state)}">${esc(i.state)}</span></td>
       <td><small>${esc(reason(i))}</small></td>
       <td>${(canAct() ? ACTIONS[i.state] || [] : []).map(([a, l, c]) =>
         `<button class="small ${c}" data-id="${esc(i.incident_id)}" data-action="${a}">${l}</button>`).join("")}</td>
-    </tr>`).join("") : `<tr><td colspan="8" style="color:var(--muted)">Nenhum incidente ainda.</td></tr>`;
+    </tr>`).join("") : `<tr><td colspan="9" style="color:var(--muted)">Nenhum incidente ainda.</td></tr>`;
 }
 
 function renderAudit(a) {
@@ -115,8 +155,8 @@ function renderAudit(a) {
 async function refresh() {
   if (!me || me.role === "sensor") return;
   try {
-    const [list, audit] = await Promise.all([api("/api/incidents"), api("/api/audit")]);
-    renderStats(list); renderIncidents(list); renderAudit(audit);
+    const [list, audit, m] = await Promise.all([api("/api/incidents"), api("/api/audit"), api("/api/metrics")]);
+    renderStats(list); renderIncidents(list); renderAudit(audit); renderMetrics(m);
   } catch (e) { console.error(e); }
 }
 

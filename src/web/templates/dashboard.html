@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Aegis SOAR — Dashboard</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/static/css/style.css?v=1796315960">
+  <link rel="stylesheet" href="/static/css/style.css?v=1796317066">
 </head>
 <body>
   <header>
@@ -30,6 +30,11 @@
   <main>
     <section class="stats" id="stats"></section>
 
+    <section class="card" id="metrics-card">
+      <h2>Métricas</h2>
+      <div id="metrics" class="metrics"></div>
+    </section>
+
     <section class="card" id="new-incident">
       <h2>Novo incidente</h2>
       <form id="incident-form">
@@ -39,7 +44,7 @@
         <label>Evento <input name="event_type" value="port_scan" list="event-types" required></label>
         <datalist id="event-types"><option>port_scan</option><option>brute_force</option><option>ddos</option><option>malware</option><option>phishing</option><option>honeypot_ssh_brute</option><option>c2_beacon</option></datalist>
         <label>IP alvo <input name="target_ip" placeholder="203.0.113.50" required></label>
-        <label>CVE (opcional) <input name="cve" placeholder="CVE-2021-44228" list="cve-exemplos"></label>
+        <label>CVE (opcional) <input name="cve" placeholder="ex.: CVE-2021-44228 (digite)" list="cve-exemplos"></label>
         <datalist id="cve-exemplos"><option>CVE-2021-44228</option><option>CVE-2024-3400</option><option>CVE-2023-27997</option></datalist>
         <label>Severidade <select name="severity">
           <option>LOW</option><option>MEDIUM</option><option selected>HIGH</option><option>CRITICAL</option>
@@ -67,6 +72,6 @@
     </section>
   </main>
 
-  <script src="/static/js/app.js?v=1796315960"></script>
+  <script src="/static/js/app.js?v=1796317066"></script>
 </body>
 </html>

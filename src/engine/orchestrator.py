@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import threading
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from src.domain.models import (
     ACTIVE_STATES,
@@ -35,6 +36,7 @@ class Orchestrator:
         intel: ThreatIntel | None = None,
         epss_high_threshold: float = 0.5,
         epss_medium_threshold: float = 0.1,
+        correlation_window_seconds: float = 3600.0,
     ) -> None:
         self.guardrails = guardrails
         self.executor = executor
@@ -43,6 +45,7 @@ class Orchestrator:
         self.intel = intel
         self.epss_high_threshold = epss_high_threshold
         self.epss_medium_threshold = epss_medium_threshold
+        self.correlation_window = correlation_window_seconds
         self.repo: IncidentRepository = repository or InMemoryRepository()
         # Evita que dois alertas simultâneos do mesmo IP abram dois incidentes.
         self._ingest_lock = threading.Lock()
@@ -57,6 +60,47 @@ class Orchestrator:
     def list(self) -> list[IncidentRecord]:
         self.expire_due()
         return sorted(self.repo.all(), key=lambda i: i.created_at, reverse=True)
+
+    def metrics(self) -> dict[str, Any]:
+        """Resumo para o painel: contagens, MTTR e sinais de ameaça."""
+        incidents = self.repo.all()
+        by_state: dict[str, int] = {}
+        by_severity: dict[str, int] = {}
+        by_sensor: dict[str, int] = {}
+        mttrs: list[float] = []
+        kev = auto = 0
+        seen_campaigns: set[str] = set()
+        for i in incidents:
+            by_state[i.state.value] = by_state.get(i.state.value, 0) + 1
+            by_severity[i.severity.value] = by_severity.get(i.severity.value, 0) + 1
+            by_sensor[i.source_sensor] = by_sensor.get(i.source_sensor, 0) + 1
+            if i.enrichment and i.enrichment.get("known_exploited"):
+                kev += 1
+            if i.correlation and i.correlation.get("count", 0) >= 2:
+                seen_campaigns.add(i.correlation["key"])
+            # auto-aprovado = guardrails aprovou sem passar por aguardando aprovação
+            states = [h["to_state"] for h in i.history]
+            if "APPROVED" in states and "AWAITING_APPROVAL" not in states:
+                auto += 1
+            # MTTR: do recebimento até a primeira contenção
+            contained = next((h for h in i.history if h["to_state"] == "CONTAINED"), None)
+            if contained:
+                dt = datetime.fromisoformat(contained["timestamp"]) - i.created_at
+                mttrs.append(dt.total_seconds())
+        total = len(incidents)
+        return {
+            "total": total,
+            "by_state": by_state,
+            "by_severity": by_severity,
+            "by_sensor": by_sensor,
+            "contained": by_state.get("CONTAINED", 0),
+            "blocked_by_policy": by_state.get("BLOCKED_BY_POLICY", 0),
+            "awaiting_approval": by_state.get("AWAITING_APPROVAL", 0),
+            "kev_count": kev,
+            "campaigns": len(seen_campaigns),
+            "auto_approval_rate": round(auto / total, 3) if total else 0.0,
+            "mttr_seconds": round(sum(mttrs) / len(mttrs), 1) if mttrs else None,
+        }
 
     # ---------- fluxo ----------
     def find_active(self, target_ip: str) -> IncidentRecord | None:
@@ -121,6 +165,8 @@ class Orchestrator:
 
         # Inteligência de ameaça (KEV/EPSS) pode escalar a severidade antes dos guardrails.
         self._enrich(incident, data)
+        # Correlação: este incidente faz parte de uma campanha maior?
+        self._correlate(incident)
 
         self._move(incident, IncidentState.EVALUATING_GUARDRAILS, "guardrails")
         verdict = self.guardrails.evaluate(incident.target_ip, incident.severity.value)
@@ -207,6 +253,30 @@ class Orchestrator:
                 {"incident_id": incident.incident_id, "from": before, "to": floor.value,
                  "reason": result.note},
             )
+
+    def _correlate(self, incident: IncidentRecord) -> None:
+        """Agrupa incidentes que parecem a mesma campanha: mesma CVE, ou mesmo
+        tipo de evento de IPs diferentes numa janela recente."""
+        key = incident.cve or incident.event_type
+        now = datetime.now(UTC)
+        related: set[str] = set()
+        for other in self.repo.all():
+            if other.incident_id == incident.incident_id:
+                continue
+            if (other.cve or other.event_type) != key:
+                continue
+            recent = other.state in ACTIVE_STATES or (now - other.updated_at).total_seconds() <= self.correlation_window
+            if recent and other.target_ip.strip() != incident.target_ip.strip():
+                related.add(other.target_ip.strip())
+        if not related:
+            return
+        count = len(related) + 1
+        incident.correlation = {"key": key, "related_ips": sorted(related), "count": count}
+        self.ledger.record(
+            "INCIDENT_CORRELATED",
+            {"incident_id": incident.incident_id, "key": key, "count": count,
+             "related_ips": sorted(related)},
+        )
 
     # ---------- interno ----------
     def _move(self, incident: IncidentRecord, state: IncidentState, actor: str, note: str = "") -> None:

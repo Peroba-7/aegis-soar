@@ -31,6 +31,8 @@ class Settings:
     epss_url: str = "https://api.first.org/data/v1/epss"
     epss_high_threshold: float = 0.5
     epss_medium_threshold: float = 0.1
+    # Correlação: janela (segundos) para agrupar incidentes na mesma campanha.
+    correlation_window_seconds: float = 3600.0
 
 
 def load_settings(path: Path | None = None) -> Settings:
@@ -61,4 +63,5 @@ def load_settings(path: Path | None = None) -> Settings:
         epss_url=enrich.get("epss_url") or defaults.epss_url,
         epss_high_threshold=float(enrich.get("epss_high_threshold", defaults.epss_high_threshold)),
         epss_medium_threshold=float(enrich.get("epss_medium_threshold", defaults.epss_medium_threshold)),
+        correlation_window_seconds=float((raw.get("correlation") or {}).get("window_seconds", defaults.correlation_window_seconds)),
     )
