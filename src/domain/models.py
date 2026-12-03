@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import ipaddress
 from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 from uuid import uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class IncidentState(str, Enum):
@@ -60,6 +61,15 @@ class IncidentInput(BaseModel):
     ttl_seconds: int = Field(default=1800, ge=60, le=86400)
     cve: str | None = Field(default=None, examples=["CVE-2021-44228"])
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("target_ip")
+    @classmethod
+    def _valid_ip(cls, value: str) -> str:
+        try:
+            ipaddress.ip_address(value.strip())
+        except ValueError as exc:
+            raise ValueError(f"Endereço IP inválido: '{value}'") from exc
+        return value.strip()
 
 
 class IncidentRecord(BaseModel):

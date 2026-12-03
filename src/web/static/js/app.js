@@ -15,7 +15,12 @@ async function api(path, opts = {}) {
   const res = await fetch(path, { ...opts, headers });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) { showLogin(); throw new Error("Não autenticado"); }
-  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail ?? res.statusText));
+  if (!res.ok) {
+    let msg = res.statusText;
+    if (typeof data.detail === "string") msg = data.detail;
+    else if (Array.isArray(data.detail) && data.detail[0]?.msg) msg = data.detail[0].msg.replace(/^Value error, /, "");
+    throw new Error(msg);
+  }
   return data;
 }
 

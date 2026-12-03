@@ -20,3 +20,15 @@ def test_api_errors(client):
     iid = client.post("/api/incidents", json={"source_sensor": "a", "event_type": "x", "target_ip": "127.0.0.1"}).json()["incident_id"]
     assert client.post(f"/api/incidents/{iid}/approve", json={}).status_code == 409
     assert client.post("/api/incidents", json={"source_sensor": "a", "event_type": "x", "target_ip": "1.2.3.4", "ttl_seconds": 5}).status_code == 422
+
+
+def test_rejects_invalid_ip(client):
+    for bad in ["abc", "999.1.1.1", "203.0.113", "", "1.2.3.4.5"]:
+        r = client.post("/api/incidents", json={"source_sensor": "s", "event_type": "x", "target_ip": bad})
+        assert r.status_code == 422, bad
+
+
+def test_accepts_ipv4_and_ipv6(client):
+    for ok in ["203.0.113.9", "2001:db8::1"]:
+        r = client.post("/api/incidents", json={"source_sensor": "s", "event_type": "x", "target_ip": ok})
+        assert r.status_code == 201, ok
