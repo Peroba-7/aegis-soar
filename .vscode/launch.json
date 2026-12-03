@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Aegis SOAR (API + dashboard)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["src.api.main:app", "--reload", "--port", "8090"],
+      "cwd": "${workspaceFolder}",
+      "jinja": false
+    }
+  ]
+}

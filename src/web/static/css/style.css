@@ -1,0 +1,168 @@
+:root {
+  --bg:#0f1419; --bg2:#121923; --card:#1a2029; --card2:#1e2630;
+  --line:#2a3340; --line2:#3a4555; --text:#e6e8eb; --muted:#8b95a3;
+  --ok:#2ea043; --warn:#d29922; --bad:#e5534b; --info:#4493f8;
+  --radius:10px; --shadow:0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.25);
+}
+* { box-sizing: border-box; }
+body {
+  margin:0; font-family: system-ui, Segoe UI, sans-serif; color:var(--text);
+  background: radial-gradient(1200px 600px at 80% -10%, #16202c 0%, var(--bg) 55%) fixed;
+}
+
+header {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:16px 24px; border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(68,147,248,.06), transparent);
+  backdrop-filter:saturate(1.2);
+}
+h1 { margin:0; font-size:20px; letter-spacing:.2px; }
+h2 { margin:0 0 14px; font-size:16px; color:#f1f3f5; }
+main { padding:24px; display:grid; gap:20px; max-width:1300px; margin:auto; }
+
+.card {
+  background:linear-gradient(180deg, var(--card2), var(--card));
+  border:1px solid var(--line); border-radius:var(--radius);
+  padding:18px; overflow-x:auto; box-shadow:var(--shadow);
+  transition:border-color .2s ease, transform .2s ease;
+}
+.card:hover { border-color:var(--line2); }
+
+.stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+.stat {
+  background:linear-gradient(180deg, var(--card2), var(--card));
+  border:1px solid var(--line); border-radius:var(--radius); padding:16px;
+  box-shadow:var(--shadow); transition:border-color .2s ease, transform .2s ease;
+}
+.stat:hover { border-color:var(--line2); transform:translateY(-2px); }
+.stat b { display:block; font-size:28px; font-variant-numeric:tabular-nums; }
+.stat span { color:var(--muted); font-size:13px; }
+
+form { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
+label { display:flex; flex-direction:column; gap:5px; font-size:12px; color:var(--muted); }
+input, select {
+  background:var(--bg); color:var(--text); border:1px solid var(--line2);
+  border-radius:8px; padding:8px 10px; font-size:14px;
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+input:hover, select:hover { border-color:#4a586b; }
+input:focus, select:focus {
+  outline:none; border-color:var(--info);
+  box-shadow:0 0 0 3px rgba(68,147,248,.25);
+}
+
+button {
+  position:relative; background:linear-gradient(180deg, #57a0fb, var(--info));
+  color:#fff; border:1px solid rgba(255,255,255,.12); border-radius:8px;
+  padding:9px 16px; cursor:pointer; font-weight:600; font-size:14px;
+  box-shadow:0 1px 2px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.18);
+  transition:transform .12s ease, box-shadow .2s ease, filter .15s ease;
+}
+button:hover { filter:brightness(1.08); box-shadow:0 2px 6px rgba(0,0,0,.4), 0 0 14px rgba(68,147,248,.45), inset 0 1px 0 rgba(255,255,255,.22); }
+button:active { transform:translateY(1px); filter:brightness(.96); }
+button:focus-visible { outline:none; box-shadow:0 0 0 3px rgba(68,147,248,.4); }
+button.small { padding:5px 11px; font-size:12px; margin:2px; }
+button.ok   { background:linear-gradient(180deg, #38b457, var(--ok)); }
+button.ok:hover   { box-shadow:0 2px 6px rgba(0,0,0,.4), 0 0 14px rgba(46,160,67,.5), inset 0 1px 0 rgba(255,255,255,.22); }
+button.bad  { background:linear-gradient(180deg, #ef6a62, var(--bad)); }
+button.bad:hover  { box-shadow:0 2px 6px rgba(0,0,0,.4), 0 0 14px rgba(229,83,75,.5), inset 0 1px 0 rgba(255,255,255,.22); }
+button.warn { background:linear-gradient(180deg, #e2a92f, var(--warn)); color:#1a1205; }
+button.warn:hover { box-shadow:0 2px 6px rgba(0,0,0,.4), 0 0 14px rgba(210,153,34,.5), inset 0 1px 0 rgba(255,255,255,.3); }
+
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--muted); font-weight:500; text-transform:uppercase; letter-spacing:.4px; font-size:11px; }
+tbody tr { transition:background .15s ease; }
+tbody tr:hover { background:rgba(68,147,248,.05); }
+
+.pill {
+  padding:3px 11px; border-radius:999px; font-size:12px; font-weight:600;
+  background:var(--line); white-space:nowrap; border:1px solid rgba(255,255,255,.08);
+}
+.s-AWAITING_APPROVAL { background:var(--warn); color:#1a1205; box-shadow:0 0 10px rgba(210,153,34,.35); }
+.s-APPROVED, .s-EXECUTING { background:var(--info); box-shadow:0 0 10px rgba(68,147,248,.35); }
+.s-CONTAINED { background:var(--ok); box-shadow:0 0 10px rgba(46,160,67,.35); }
+.s-BLOCKED_BY_POLICY, .s-REJECTED, .s-FAILED { background:var(--bad); box-shadow:0 0 10px rgba(229,83,75,.35); }
+.sev-CRITICAL { color:var(--bad); font-weight:700; } .sev-HIGH { color:var(--warn); }
+
+.msg { min-height:1em; font-size:13px; } .msg.err { color:var(--bad); }
+.audit {
+  font-family: Consolas, monospace; font-size:12px; color:var(--muted);
+  max-height:300px; overflow:auto; padding-left:24px; line-height:1.7;
+}
+.audit b { color:var(--text); }
+
+.header-right { display:flex; align-items:center; gap:10px; }
+.user { color:var(--muted); font-size:13px; }
+.overlay {
+  position:fixed; inset:0; background:rgba(5,8,12,.78); backdrop-filter:blur(4px);
+  display:flex; align-items:center; justify-content:center; z-index:10;
+}
+.overlay[hidden] { display:none; }
+.login { width:min(380px, 90vw); display:flex; flex-direction:column; gap:12px; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+.login input { width:100%; }
+.login small { color:var(--muted); line-height:1.6; }
+code { background:var(--bg); padding:2px 6px; border-radius:4px; }
+.count {
+  background:var(--warn); color:#1a1205; border-radius:999px;
+  padding:1px 7px; font-size:11px; font-weight:700;
+  box-shadow:0 0 8px rgba(210,153,34,.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition:none !important; }
+}
+
+/* ===== cores em movimento (animações contínuas) ===== */
+@keyframes bgshift { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+@keyframes sweep { 0%{background-position:0% 50%} 100%{background-position:200% 50%} }
+@keyframes glowpulse {
+  0%,100% { box-shadow:0 1px 2px rgba(0,0,0,.35), 0 0 6px rgba(68,147,248,.35), inset 0 1px 0 rgba(255,255,255,.18); }
+  50%     { box-shadow:0 1px 2px rgba(0,0,0,.35), 0 0 20px rgba(68,147,248,.85), inset 0 1px 0 rgba(255,255,255,.18); }
+}
+@keyframes borderflow {
+  0%   { border-color:#4493f8; }
+  25%  { border-color:#2ea043; }
+  50%  { border-color:#d29922; }
+  75%  { border-color:#b06bf8; }
+  100% { border-color:#4493f8; }
+}
+@keyframes hue { from{filter:hue-rotate(0deg)} to{filter:hue-rotate(360deg)} }
+@keyframes pillpulse { 0%,100%{filter:brightness(1)} 50%{filter:brightness(1.35)} }
+
+/* fundo que desliza devagar */
+body {
+  background:linear-gradient(120deg, #0f1419, #121d2b, #141a24, #101820);
+  background-size:400% 400%;
+  animation:bgshift 18s ease infinite;
+}
+
+/* título com gradiente que corre */
+h1 {
+  background:linear-gradient(90deg,#4493f8,#2ea043,#d29922,#b06bf8,#4493f8);
+  background-size:200% auto; -webkit-background-clip:text; background-clip:text;
+  color:transparent; animation:sweep 6s linear infinite;
+}
+
+/* cards com contorno que troca de cor sem parar */
+.card, .stat { animation:borderflow 10s linear infinite; }
+.stat:nth-child(2){ animation-delay:-2.5s } .stat:nth-child(3){ animation-delay:-5s } .stat:nth-child(4){ animation-delay:-7.5s }
+
+/* botoes pulsando e com brilho que anda */
+button {
+  background:linear-gradient(90deg,#57a0fb,#4493f8,#57a0fb);
+  background-size:200% auto;
+  animation:sweep 4s linear infinite, glowpulse 2.4s ease-in-out infinite;
+}
+button.ok   { background:linear-gradient(90deg,#38b457,#2ea043,#38b457); background-size:200% auto; }
+button.bad  { background:linear-gradient(90deg,#ef6a62,#e5534b,#ef6a62); background-size:200% auto; }
+button.warn { background:linear-gradient(90deg,#e2a92f,#d29922,#e2a92f); background-size:200% auto; color:#1a1205; }
+
+/* selos de estado pulsando na propria cor */
+.pill[class*="s-"] { animation:pillpulse 2.2s ease-in-out infinite; }
+
+/* selo de auditoria integra girando as cores */
+#audit-status { animation:hue 8s linear infinite; }
+
+/* contador x2, x3 chamando atencao */
+.count { animation:pillpulse 1.3s ease-in-out infinite; }

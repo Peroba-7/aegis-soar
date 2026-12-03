@@ -1,0 +1,4 @@
+event_type: brute_force
+description: Força bruta (SSH, RDP, login web) vinda do NetSentinel
+action: BLOCK_IP_TEMP
+ttl_seconds: 3600

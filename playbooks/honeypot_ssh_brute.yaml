@@ -1,0 +1,4 @@
+event_type: honeypot_ssh_brute
+description: Força bruta SSH contra o honeypot
+action: BLOCK_IP_TEMP
+ttl_seconds: 3600

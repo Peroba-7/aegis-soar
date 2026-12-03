@@ -1,0 +1,166 @@
+"""API HTTP do Aegis SOAR. Toda a regra de negócio fica em src.engine."""
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from src.config import Settings, load_settings
+from src.domain.models import IncidentInput, IncidentRecord
+from src.domain.state_machine import InvalidStateTransitionError
+from src.engine import IncidentNotFoundError, Orchestrator, load_playbooks
+from src.executors import build_executor
+from src.security.auth import KeyStore, Principal, Role
+from src.security.guardrails import GuardrailEngine
+from src.storage import SQLiteStore
+
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+log = logging.getLogger("aegis")
+
+
+class Decision(BaseModel):
+    actor: str = "analista"  # ignorado quando a autenticação está ligada
+    note: str = ""
+
+
+READ = {Role.VIEWER, Role.ANALYST}
+SEND = {Role.SENSOR, Role.ANALYST}
+ACT = {Role.ANALYST}
+
+
+def build_orchestrator(settings: Settings) -> Orchestrator:
+    store = SQLiteStore(settings.database) if settings.database else None
+    return Orchestrator(
+        repository=store,
+        ledger=store.ledger() if store else None,
+        guardrails=GuardrailEngine(
+            protected_cidrs=settings.protected_cidrs,
+            auto_approve_severities=settings.auto_approve_severities,
+        ),
+        executor=build_executor(settings.executor_mode),
+        playbooks=load_playbooks(settings.playbooks_dir),
+    )
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or load_settings()
+    soar = build_orchestrator(settings)
+    keys = KeyStore(settings.database or ":memory:")
+    bearer = HTTPBearer(auto_error=False)
+
+    def require(roles: set[Role]):
+        def dependency(cred: HTTPAuthorizationCredentials | None = Depends(bearer)) -> Principal:
+            if not settings.auth_enabled:
+                return Principal("anonimo", Role.ANALYST)
+            principal = keys.authenticate(cred.credentials if cred else None)
+            if principal is None:
+                raise HTTPException(401, "Chave de API ausente ou inválida",
+                                    headers={"WWW-Authenticate": "Bearer"})
+            if principal.role not in roles:
+                raise HTTPException(403, f"O papel '{principal.role.value}' não pode fazer isso")
+            return principal
+        return dependency
+
+    def actor(p: Principal, d: Decision) -> str:
+        return p.name if settings.auth_enabled else d.actor
+
+    async def ttl_loop() -> None:
+        while True:
+            await asyncio.sleep(settings.ttl_check_seconds)
+            try:
+                expired = await asyncio.to_thread(soar.expire_due)
+                if expired:
+                    log.info("Rollback automático por TTL: %s", ", ".join(expired))
+            except Exception:  # o agendador nunca pode derrubar a API
+                log.exception("Falha no agendador de TTL")
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        task = asyncio.create_task(ttl_loop())
+        yield
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+
+    app = FastAPI(title="Aegis SOAR", version="0.3.0", lifespan=lifespan)
+    app.state.soar = soar
+    app.state.keys = keys
+    app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
+
+    @app.exception_handler(IncidentNotFoundError)
+    async def _not_found(_: Request, exc: IncidentNotFoundError) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    @app.exception_handler(InvalidStateTransitionError)
+    async def _conflict(_: Request, exc: InvalidStateTransitionError) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.get("/", include_in_schema=False)
+    def dashboard() -> FileResponse:
+        return FileResponse(WEB_DIR / "templates" / "dashboard.html")
+
+    @app.get("/api/health")
+    def health() -> dict:
+        return {
+            "status": "ok",
+            "executor": type(soar.executor).__name__,
+            "storage": "sqlite" if settings.database else "memory",
+            "playbooks": sorted(soar.playbooks),
+            "auth": settings.auth_enabled,
+        }
+
+    @app.get("/api/me")
+    def me(p: Principal = Depends(require(READ | SEND))) -> dict:
+        return {"name": p.name, "role": p.role.value, "auth": settings.auth_enabled}
+
+    @app.post("/api/incidents", status_code=201)
+    def create_incident(
+        data: IncidentInput, response: Response, p: Principal = Depends(require(SEND))
+    ) -> IncidentRecord:
+        incident = soar.ingest(data, reported_by=p.name)
+        if incident.occurrences > 1:
+            response.status_code = 200  # somado a um incidente já ativo
+        return incident
+
+    @app.get("/api/incidents")
+    def list_incidents(_: Principal = Depends(require(READ))) -> list[IncidentRecord]:
+        return soar.list()
+
+    @app.get("/api/incidents/{incident_id}")
+    def get_incident(incident_id: str, _: Principal = Depends(require(READ))) -> IncidentRecord:
+        return soar.get(incident_id)
+
+    @app.post("/api/incidents/{incident_id}/approve")
+    def approve(incident_id: str, d: Decision, p: Principal = Depends(require(ACT))) -> IncidentRecord:
+        return soar.approve(incident_id, actor(p, d), d.note)
+
+    @app.post("/api/incidents/{incident_id}/reject")
+    def reject(incident_id: str, d: Decision, p: Principal = Depends(require(ACT))) -> IncidentRecord:
+        return soar.reject(incident_id, actor(p, d), d.note)
+
+    @app.post("/api/incidents/{incident_id}/execute")
+    def execute(incident_id: str, d: Decision, p: Principal = Depends(require(ACT))) -> IncidentRecord:
+        return soar.execute(incident_id, actor(p, d))
+
+    @app.post("/api/incidents/{incident_id}/rollback")
+    def rollback(incident_id: str, d: Decision, p: Principal = Depends(require(ACT))) -> IncidentRecord:
+        return soar.rollback(incident_id, actor(p, d), d.note)
+
+    @app.get("/api/audit")
+    def audit(_: Principal = Depends(require(READ))) -> dict:
+        ok, message = soar.ledger.verify_integrity()
+        return {"intact": ok, "message": message, "entries": soar.ledger.entries}
+
+    return app
+
+
+app = create_app()

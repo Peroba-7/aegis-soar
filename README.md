@@ -1,0 +1,65 @@
+# Aegis SOAR
+
+Orquestrador de resposta a incidentes com guardrails, aprovação humana,
+máquina de estados e cadeia de auditoria encadeada por SHA-256.
+
+## Rodar
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python -m uvicorn src.api.main:app --reload --port 8090
+```
+
+- Dashboard: http://127.0.0.1:8090
+- Documentação da API: http://127.0.0.1:8090/docs
+
+A porta 8080 fica livre para o Caddy do NetSentinel. Use `127.0.0.1` em vez de `localhost`:
+o NetSentinel envia HSTS para `localhost`, e o navegador passaria a exigir HTTPS também aqui.
+
+Para o NetSentinel (no Docker) enviar incidentes, suba com `--host 0.0.0.0 --port 8090`.
+
+## Acesso (chaves de API)
+
+A API exige uma chave (`Authorization: Bearer aegis_...`). Só o hash SHA-256 fica no banco.
+
+```powershell
+python -m src.cli criar ana analyst        # vê, envia, aprova, executa, rollback
+python -m src.cli criar vera viewer        # só vê
+python -m src.cli criar netsentinel sensor # só envia incidentes
+python -m src.cli listar
+python -m src.cli revogar ana              # vale na hora, sem reiniciar
+```
+
+No dashboard, entre com a chave. A auditoria registra o nome do dono da chave.
+Para desligar (só em desenvolvimento): `auth.enabled: false` em `config/settings.yaml`.
+
+## Testes
+
+```powershell
+python -m pytest
+```
+
+## Estrutura
+
+| Pasta | Conteúdo |
+|---|---|
+| `src/domain` | Modelos e máquina de estados |
+| `src/security` | Guardrails, cadeia de auditoria e chaves de API |
+| `src/engine` | Orquestrador e carregamento de playbooks |
+| `src/executors` | Executores de contenção (hoje só `dry-run`, simulado) |
+| `src/storage` | Persistência SQLite (incidentes + auditoria) |
+| `src/api` | API FastAPI + agendador de TTL |
+| `src/cli.py` | Criar, listar e revogar chaves de API |
+| `src/web` | Dashboard |
+| `config/settings.yaml` | Redes protegidas, auto-aprovação, executor, banco, agendador |
+| `playbooks/*.yaml` | Ação e TTL padrão por tipo de evento |
+
+## Fluxo
+
+`RECEIVED → EVALUATING_GUARDRAILS → (BLOCKED_BY_POLICY | AWAITING_APPROVAL | APPROVED)
+→ EXECUTING → CONTAINED → ROLLED_BACK` (manual ou automático quando o TTL expira).
+
+Incidentes e auditoria ficam em `data/aegis.db` e sobrevivem a reinícios.
+Para começar do zero, pare o servidor e apague `data/aegis.db`.
+O rollback por TTL roda sozinho em segundo plano (`scheduler.ttl_check_seconds`).

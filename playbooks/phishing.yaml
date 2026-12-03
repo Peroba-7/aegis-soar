@@ -1,0 +1,4 @@
+event_type: phishing
+description: IP hospedando ou enviando phishing
+action: BLOCK_IP_TEMP
+ttl_seconds: 86400

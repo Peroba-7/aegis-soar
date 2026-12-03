@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aegis SOAR — Dashboard</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/css/style.css?v=1796259589">
+</head>
+<body>
+  <header>
+    <h1>🛡️ Aegis SOAR</h1>
+    <div class="header-right">
+      <span id="audit-status" class="pill">Auditoria: …</span>
+      <span id="user" class="user"></span>
+      <button id="logout" class="small" hidden>Sair</button>
+    </div>
+  </header>
+
+  <div id="login" class="overlay" hidden>
+    <form id="login-form" class="card login">
+      <h2>🔐 Entrar</h2>
+      <label>Chave de API <input name="key" type="password" placeholder="aegis_..." autocomplete="off" required></label>
+      <button type="submit">Entrar</button>
+      <p id="login-msg" class="msg err"></p>
+      <small>Crie uma chave no terminal:<br><code>python -m src.cli criar seu_nome analyst</code></small>
+    </form>
+  </div>
+
+  <main>
+    <section class="stats" id="stats"></section>
+
+    <section class="card" id="new-incident">
+      <h2>Novo incidente</h2>
+      <form id="incident-form">
+        <label>Sensor <select name="source_sensor">
+          <option>netsentinel</option><option>anzol</option><option>orbit</option>
+        </select></label>
+        <label>Evento <input name="event_type" value="port_scan" list="event-types" required></label>
+        <datalist id="event-types"><option>port_scan</option><option>brute_force</option><option>ddos</option><option>malware</option><option>phishing</option><option>honeypot_ssh_brute</option><option>c2_beacon</option></datalist>
+        <label>IP alvo <input name="target_ip" placeholder="203.0.113.50" required></label>
+        <label>Severidade <select name="severity">
+          <option>LOW</option><option>MEDIUM</option><option selected>HIGH</option><option>CRITICAL</option>
+        </select></label>
+        <label>Ação <select name="recommended_action">
+          <option value="">(playbook)</option><option>BLOCK_IP_TEMP</option><option>QUARANTINE_HOST</option><option>RATE_LIMIT</option>
+        </select></label>
+        <label>TTL (s) <input name="ttl_seconds" type="number" placeholder="(playbook)" min="60" max="86400"></label>
+        <button type="submit">Enviar</button>
+      </form>
+      <p id="form-msg" class="msg"></p>
+    </section>
+
+    <section class="card">
+      <h2>Incidentes</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Sensor / evento</th><th>IP</th><th>Severidade</th><th>Estado</th><th>Motivo</th><th>Ações</th></tr></thead>
+        <tbody id="incidents"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Cadeia de auditoria</h2>
+      <ol id="audit" class="audit"></ol>
+    </section>
+  </main>
+
+  <script src="/static/js/app.js?v=1796259589"></script>
+</body>
+</html>

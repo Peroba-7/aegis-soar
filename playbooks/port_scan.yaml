@@ -1,0 +1,6 @@
+# Playbook: aplicado quando o incidente tem este event_type e o sensor
+# não especificou ação/TTL explicitamente.
+event_type: port_scan
+description: Varredura de portas detectada
+action: RATE_LIMIT
+ttl_seconds: 900

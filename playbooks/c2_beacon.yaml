@@ -1,0 +1,4 @@
+event_type: c2_beacon
+description: Beacon de comando e controle (C2) detectado
+action: QUARANTINE_HOST
+ttl_seconds: 86400

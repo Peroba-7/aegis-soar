@@ -1,0 +1,27 @@
+# Configuração do Aegis SOAR
+guardrails:
+  # Redes/hosts que NUNCA podem ser alvo de contenção (gateway, servidores críticos...)
+  protected_cidrs:
+    - 127.0.0.0/8
+    - 10.0.0.1/32
+    - 192.168.1.1/32
+  # Severidades aprovadas automaticamente, sem humano. Vazio = tudo passa por aprovação.
+  auto_approve_severities: []   # exemplo: [CRITICAL]
+
+executor:
+  # Só "dry-run" existe por enquanto: simula a ação, sem tocar em firewall real.
+  mode: dry-run
+
+storage:
+  # Banco SQLite com incidentes e auditoria (caminho relativo à raiz do projeto).
+  # Use ":memory:" para não salvar nada em disco.
+  database: data/aegis.db
+
+scheduler:
+  # De quantos em quantos segundos verificar contenções com TTL expirado.
+  ttl_check_seconds: 15
+
+auth:
+  # Exige chave de API (Authorization: Bearer aegis_...) em toda a API.
+  # Crie chaves com: python -m src.cli criar <nome> <analyst|viewer|sensor>
+  enabled: true

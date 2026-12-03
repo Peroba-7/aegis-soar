@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_SETTINGS = PROJECT_ROOT / "config" / "settings.yaml"
+DEFAULT_PLAYBOOKS = PROJECT_ROOT / "playbooks"
+
+
+@dataclass
+class Settings:
+    protected_cidrs: list[str] = field(
+        default_factory=lambda: ["127.0.0.0/8", "10.0.0.1/32", "192.168.1.1/32"]
+    )
+    auto_approve_severities: set[str] = field(default_factory=set)
+    executor_mode: str = "dry-run"
+    playbooks_dir: Path = DEFAULT_PLAYBOOKS
+    # None = só memória (padrão nos testes). Caminho = SQLite.
+    database: str | None = None
+    ttl_check_seconds: float = 15.0
+    # False só nos testes; no settings.yaml vem ligado.
+    auth_enabled: bool = False
+
+
+def load_settings(path: Path | None = None) -> Settings:
+    # AEGIS_CONFIG permite apontar para outro arquivo (ex.: nos testes).
+    path = path or Path(os.environ.get("AEGIS_CONFIG", DEFAULT_SETTINGS))
+    if not path.exists():
+        return Settings()
+    raw: dict[str, Any] = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    guard = raw.get("guardrails") or {}
+    executor = raw.get("executor") or {}
+    storage = raw.get("storage") or {}
+    scheduler = raw.get("scheduler") or {}
+    auth = raw.get("auth") or {}
+    database = storage.get("database")
+    if database and database != ":memory:" and not Path(database).is_absolute():
+        database = str(PROJECT_ROOT / database)
+    defaults = Settings()
+    return Settings(
+        protected_cidrs=guard.get("protected_cidrs") or defaults.protected_cidrs,
+        auto_approve_severities={s.upper() for s in guard.get("auto_approve_severities") or []},
+        executor_mode=executor.get("mode", "dry-run"),
+        database=database,
+        ttl_check_seconds=float(scheduler.get("ttl_check_seconds", 15)),
+        auth_enabled=bool(auth.get("enabled", True)),
+    )

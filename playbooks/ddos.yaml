@@ -1,0 +1,4 @@
+event_type: ddos
+description: Negação de serviço distribuída
+action: RATE_LIMIT
+ttl_seconds: 1800
