@@ -20,6 +20,7 @@ from src.domain.state_machine import InvalidStateTransitionError
 from src.engine import IncidentNotFoundError, Orchestrator, load_playbooks
 from src.enrichment import ThreatIntel
 from src.executors import build_executor
+from src.notifications import TelegramNotifier
 from src.security.auth import KeyStore, Principal, Role
 from src.security.guardrails import GuardrailEngine
 from src.storage import SQLiteStore
@@ -44,10 +45,17 @@ def build_orchestrator(settings: Settings) -> Orchestrator:
     if settings.enrichment_enabled:
         cache_dir = Path(settings.database).parent if settings.database else Path("data")
         intel = ThreatIntel(settings.kev_url, settings.epss_url, cache_dir)
-    return Orchestrator(
+    notifier = None
+    if settings.telegram_enabled and settings.telegram_bot_token and settings.telegram_chat_id:
+        notifier = TelegramNotifier(
+            settings.telegram_bot_token, settings.telegram_chat_id,
+            settings.telegram_alert_min_severity,
+        )
+    orch = Orchestrator(
         repository=store,
         ledger=store.ledger() if store else None,
         intel=intel,
+        alerter=notifier,
         epss_high_threshold=settings.epss_high_threshold,
         epss_medium_threshold=settings.epss_medium_threshold,
         correlation_window_seconds=settings.correlation_window_seconds,
@@ -58,6 +66,8 @@ def build_orchestrator(settings: Settings) -> Orchestrator:
         executor=build_executor(settings.executor_mode),
         playbooks=load_playbooks(settings.playbooks_dir),
     )
+    orch.telegram = notifier  # usado pelo long-polling no lifespan
+    return orch
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -92,13 +102,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             except Exception:  # o agendador nunca pode derrubar a API
                 log.exception("Falha no agendador de TTL")
 
+    async def telegram_loop() -> None:
+        notifier = getattr(soar, "telegram", None)
+        if notifier is None:
+            return
+        while True:
+            try:
+                updates = await asyncio.to_thread(notifier.get_updates)
+                if updates:
+                    await asyncio.to_thread(notifier.process_updates, updates, soar)
+            except Exception:  # o poller nunca derruba a API
+                log.exception("Falha no poller do Telegram")
+                await asyncio.sleep(3)
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        task = asyncio.create_task(ttl_loop())
+        tasks = [asyncio.create_task(ttl_loop())]
+        if getattr(soar, "telegram", None) is not None:
+            tasks.append(asyncio.create_task(telegram_loop()))
         yield
-        task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await task
+        for t in tasks:
+            t.cancel()
+        for t in tasks:
+            with contextlib.suppress(asyncio.CancelledError):
+                await t
 
     app = FastAPI(title="Aegis SOAR", version="0.3.0", lifespan=lifespan)
     app.state.soar = soar
@@ -126,6 +153,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "playbooks": sorted(soar.playbooks),
             "auth": settings.auth_enabled,
             "enrichment": settings.enrichment_enabled,
+            "telegram": getattr(soar, "telegram", None) is not None,
         }
 
     @app.get("/api/me")

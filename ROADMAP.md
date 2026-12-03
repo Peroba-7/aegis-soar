@@ -28,7 +28,7 @@ deduplicacao, integracao com o NetSentinel, 41 testes. Tudo no GitHub.
 - [ ] Linha do tempo por incidente, com evidencias
 
 ## 5. Fechar o ciclo humano
-- [ ] Alertas e aprovacao pelo Telegram/Slack
+- [x] Alertas e aprovacao pelo Telegram (botoes Aprovar/Rejeitar pelo celular)
 - [ ] Papeis mais finos (aprovar ate severidade X)
 - [ ] Notas e anexos no incidente
 

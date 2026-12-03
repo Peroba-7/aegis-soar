@@ -32,3 +32,11 @@ enrichment:
   enabled: true
   epss_high_threshold: 0.5    # EPSS >= 50% sugere severidade mínima HIGH
   epss_medium_threshold: 0.1  # EPSS >= 10% sugere severidade mínima MEDIUM
+
+telegram:
+  # Alerta no Telegram quando um incidente aguarda aprovação, com botões
+  # Aprovar/Rejeitar que funcionam pelo celular. Crie o bot no @BotFather.
+  enabled: false
+  bot_token: ""        # token do @BotFather
+  chat_id: ""          # seu chat/grupo (só ele pode aprovar)
+  alert_min_severity: HIGH   # só alerta deste nível para cima

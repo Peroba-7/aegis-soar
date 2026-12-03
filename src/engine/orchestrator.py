@@ -1,6 +1,7 @@
 """Motor do SOAR: liga guardrails, playbooks, máquina de estados, executor e auditoria."""
 from __future__ import annotations
 
+import logging
 import threading
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -20,6 +21,8 @@ from src.security.audit_chain import AuditLedger
 from src.security.guardrails import GuardrailEngine
 from src.storage.repository import IncidentRepository, InMemoryRepository
 
+log = logging.getLogger("aegis.engine")
+
 
 class IncidentNotFoundError(Exception):
     pass
@@ -34,6 +37,7 @@ class Orchestrator:
         playbooks: dict[str, Playbook] | None = None,
         repository: IncidentRepository | None = None,
         intel: ThreatIntel | None = None,
+        alerter: Any = None,
         epss_high_threshold: float = 0.5,
         epss_medium_threshold: float = 0.1,
         correlation_window_seconds: float = 3600.0,
@@ -43,6 +47,7 @@ class Orchestrator:
         self.ledger = ledger or AuditLedger()
         self.playbooks = playbooks or {}
         self.intel = intel
+        self.alerter = alerter
         self.epss_high_threshold = epss_high_threshold
         self.epss_medium_threshold = epss_medium_threshold
         self.correlation_window = correlation_window_seconds
@@ -178,6 +183,11 @@ class Orchestrator:
         else:
             self._move(incident, IncidentState.APPROVED, "guardrails", verdict.reason)
         self.repo.save(incident)
+        if self.alerter and incident.state is IncidentState.AWAITING_APPROVAL:
+            try:
+                self.alerter.incident_awaiting(incident)
+            except Exception:  # um alerta nunca pode derrubar a ingestão
+                log.exception("Falha ao enviar alerta de aprovação")
         return incident
 
     def approve(self, incident_id: str, actor: str, note: str = "") -> IncidentRecord:

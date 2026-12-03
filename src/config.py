@@ -33,6 +33,11 @@ class Settings:
     epss_medium_threshold: float = 0.1
     # Correlação: janela (segundos) para agrupar incidentes na mesma campanha.
     correlation_window_seconds: float = 3600.0
+    # Alertas e aprovação pelo Telegram (desligado nos testes).
+    telegram_enabled: bool = False
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
+    telegram_alert_min_severity: str = "HIGH"
 
 
 def load_settings(path: Path | None = None) -> Settings:
@@ -47,6 +52,7 @@ def load_settings(path: Path | None = None) -> Settings:
     scheduler = raw.get("scheduler") or {}
     auth = raw.get("auth") or {}
     enrich = raw.get("enrichment") or {}
+    tg = raw.get("telegram") or {}
     database = storage.get("database")
     if database and database != ":memory:" and not Path(database).is_absolute():
         database = str(PROJECT_ROOT / database)
@@ -64,4 +70,8 @@ def load_settings(path: Path | None = None) -> Settings:
         epss_high_threshold=float(enrich.get("epss_high_threshold", defaults.epss_high_threshold)),
         epss_medium_threshold=float(enrich.get("epss_medium_threshold", defaults.epss_medium_threshold)),
         correlation_window_seconds=float((raw.get("correlation") or {}).get("window_seconds", defaults.correlation_window_seconds)),
+        telegram_enabled=bool(tg.get("enabled", False)),
+        telegram_bot_token=tg.get("bot_token") or "",
+        telegram_chat_id=str(tg.get("chat_id") or ""),
+        telegram_alert_min_severity=(tg.get("alert_min_severity") or defaults.telegram_alert_min_severity).upper(),
     )

@@ -77,6 +77,21 @@ alertas soltos como um ataque coordenado. Janela em `config/settings.yaml` → `
 tempo médio até conter (MTTR), taxa de auto-aprovação, incidentes com exploração ativa
 (KEV), número de campanhas, e distribuição por severidade, sensor e estado.
 
+## Alertas e aprovação pelo Telegram
+
+Opcional. Quando um incidente entra em **AWAITING_APPROVAL** (a partir de
+`alert_min_severity`), o Aegis manda uma mensagem ao analista com botões
+**Aprovar / Rejeitar** que funcionam pelo celular — sem servidor público, via
+long-polling (`getUpdates`). Só o `chat_id` configurado pode agir, e cada
+decisão entra na auditoria como `telegram:<nome>`. Tolerante a falha e desligado
+por padrão.
+
+Para ativar:
+1. Crie um bot no **@BotFather** e copie o token.
+2. Descubra seu `chat_id` (ex.: fale com o bot e abra
+   `https://api.telegram.org/bot<token>/getUpdates`).
+3. Em `config/settings.yaml` → `telegram`: `enabled: true`, `bot_token`, `chat_id`.
+
 ## Acesso (chaves de API)
 
 A API exige uma chave (`Authorization: Bearer aegis_...`). Só o hash SHA-256 fica no banco.
@@ -106,6 +121,7 @@ python -m pytest
 | `src/security` | Guardrails, cadeia de auditoria e chaves de API |
 | `src/engine` | Orquestrador e carregamento de playbooks |
 | `src/enrichment` | Inteligência de ameaça (CISA KEV + FIRST EPSS) |
+| `src/notifications` | Alertas e aprovação pelo Telegram |
 | `src/executors` | Executores de contenção (hoje só `dry-run`, simulado) |
 | `src/storage` | Persistência SQLite (incidentes + auditoria) |
 | `src/api` | API FastAPI + agendador de TTL |
