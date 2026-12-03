@@ -1,0 +1,43 @@
+# Roadmap — Aegis SOAR
+
+Estado atual: API + dashboard, guardrails, playbooks, maquina de estados,
+auditoria SHA-256, SQLite, rollback por TTL, autenticacao por papeis,
+deduplicacao, integracao com o NetSentinel, 41 testes. Tudo no GitHub.
+
+> Nota: manter o Aegis SEPARADO do relatorio de pentest (nao integrar os dois).
+
+## 1. Enxergar mais (inteligencia sobre o incidente)
+- [ ] Enriquecimento de IP: reputacao (AbuseIPDB), pais, ASN, visto antes
+- [ ] Correlacao: ligar incidentes do mesmo atacante (ASN/tecnica/janela)
+- [ ] Score de risco composto: severidade + reputacao + historico
+
+## 2. Agir de verdade (sair do dry-run com seguranca)
+- [ ] Executor real plugavel (Windows Firewall / iptables), atras dos guardrails
+- [ ] Dry-run continua padrao; real escolhido por playbook
+- [ ] Resposta em camadas: isolar host, derrubar sessao, revogar credencial
+
+## 3. Aguentar escala
+- [ ] Fila de eventos (Redis) para picos de alertas
+- [ ] Varios sensores ao mesmo tempo (Suricata, CrowdSec, honeypots)
+- [ ] Migrar SQLite -> PostgreSQL quando o volume crescer
+
+## 4. Provar e medir
+- [ ] Painel de metricas: MTTR, por sensor, por severidade, taxa de auto-aprovacao
+- [ ] Exportar auditoria assinada (prova da cadeia SHA-256)
+- [ ] Linha do tempo por incidente, com evidencias
+
+## 5. Fechar o ciclo humano
+- [ ] Alertas e aprovacao pelo Telegram/Slack
+- [ ] Papeis mais finos (aprovar ate severidade X)
+- [ ] Notas e anexos no incidente
+
+## Prioridade sugerida (mais capacidade por menos esforco)
+1. Enriquecimento de IP
+2. Correlacao
+3. Painel de metricas
+
+## Extras / pendencias
+- [ ] MITRE ATT&CK nos playbooks (T1046, T1110, ...)
+- [ ] Docker para o Aegis (empacotar junto com o NetSentinel)
+- [ ] GitHub Actions rodando os 41 testes a cada push
+- [ ] Revogar a chave 'netsentinel' duplicada
