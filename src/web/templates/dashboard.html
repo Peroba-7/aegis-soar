@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Aegis SOAR — Dashboard</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/static/css/style.css?v=1796259589">
+  <link rel="stylesheet" href="/static/css/style.css?v=1796315960">
 </head>
 <body>
   <header>
@@ -39,6 +39,8 @@
         <label>Evento <input name="event_type" value="port_scan" list="event-types" required></label>
         <datalist id="event-types"><option>port_scan</option><option>brute_force</option><option>ddos</option><option>malware</option><option>phishing</option><option>honeypot_ssh_brute</option><option>c2_beacon</option></datalist>
         <label>IP alvo <input name="target_ip" placeholder="203.0.113.50" required></label>
+        <label>CVE (opcional) <input name="cve" placeholder="CVE-2021-44228" list="cve-exemplos"></label>
+        <datalist id="cve-exemplos"><option>CVE-2021-44228</option><option>CVE-2024-3400</option><option>CVE-2023-27997</option></datalist>
         <label>Severidade <select name="severity">
           <option>LOW</option><option>MEDIUM</option><option selected>HIGH</option><option>CRITICAL</option>
         </select></label>
@@ -54,7 +56,7 @@
     <section class="card">
       <h2>Incidentes</h2>
       <table>
-        <thead><tr><th>ID</th><th>Sensor / evento</th><th>IP</th><th>Severidade</th><th>Estado</th><th>Motivo</th><th>Ações</th></tr></thead>
+        <thead><tr><th>ID</th><th>Sensor / evento</th><th>IP</th><th>Severidade</th><th>Ameaça</th><th>Estado</th><th>Motivo</th><th>Ações</th></tr></thead>
         <tbody id="incidents"></tbody>
       </table>
     </section>
@@ -65,6 +67,6 @@
     </section>
   </main>
 
-  <script src="/static/js/app.js?v=1796259589"></script>
+  <script src="/static/js/app.js?v=1796315960"></script>
 </body>
 </html>

@@ -47,6 +47,23 @@ o NetSentinel envia HSTS para `localhost`, e o navegador passaria a exigir HTTPS
 
 Para o NetSentinel (no Docker) enviar incidentes, suba com `--host 0.0.0.0 --port 8090`.
 
+## Inteligência de ameaça (CISA KEV + FIRST EPSS)
+
+Quando um incidente traz uma **CVE** (campo `cve`, ou detectada no texto do evento),
+o Aegis consulta duas fontes públicas e gratuitas, sem chave de API:
+
+- **CISA KEV**: a CVE já está sendo explorada em ataques reais?
+- **FIRST EPSS**: qual a probabilidade (0–100%) de ser explorada em 30 dias?
+
+Com isso, a severidade é **escalada automaticamente** antes dos guardrails:
+no KEV → `CRITICAL`; EPSS ≥ 50% → `HIGH`; EPSS ≥ 10% → `MEDIUM` (nunca rebaixa).
+Tudo fica na cadeia de auditoria (`INCIDENT_ENRICHED`, `SEVERITY_ESCALATED`).
+É tolerante a falha: se uma fonte não responde, usa o último catálogo em cache e
+o incidente segue sem enriquecimento. Configure em `config/settings.yaml` → `enrichment`.
+
+Exemplo para testar: envie um incidente com a CVE `CVE-2021-44228` (Log4Shell) —
+ela está no KEV e com EPSS altíssimo, então o Aegis a eleva a `CRITICAL`.
+
 ## Acesso (chaves de API)
 
 A API exige uma chave (`Authorization: Bearer aegis_...`). Só o hash SHA-256 fica no banco.
@@ -75,6 +92,7 @@ python -m pytest
 | `src/domain` | Modelos e máquina de estados |
 | `src/security` | Guardrails, cadeia de auditoria e chaves de API |
 | `src/engine` | Orquestrador e carregamento de playbooks |
+| `src/enrichment` | Inteligência de ameaça (CISA KEV + FIRST EPSS) |
 | `src/executors` | Executores de contenção (hoje só `dry-run`, simulado) |
 | `src/storage` | Persistência SQLite (incidentes + auditoria) |
 | `src/api` | API FastAPI + agendador de TTL |

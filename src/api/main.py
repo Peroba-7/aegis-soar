@@ -18,6 +18,7 @@ from src.config import Settings, load_settings
 from src.domain.models import IncidentInput, IncidentRecord
 from src.domain.state_machine import InvalidStateTransitionError
 from src.engine import IncidentNotFoundError, Orchestrator, load_playbooks
+from src.enrichment import ThreatIntel
 from src.executors import build_executor
 from src.security.auth import KeyStore, Principal, Role
 from src.security.guardrails import GuardrailEngine
@@ -39,9 +40,16 @@ ACT = {Role.ANALYST}
 
 def build_orchestrator(settings: Settings) -> Orchestrator:
     store = SQLiteStore(settings.database) if settings.database else None
+    intel = None
+    if settings.enrichment_enabled:
+        cache_dir = Path(settings.database).parent if settings.database else Path("data")
+        intel = ThreatIntel(settings.kev_url, settings.epss_url, cache_dir)
     return Orchestrator(
         repository=store,
         ledger=store.ledger() if store else None,
+        intel=intel,
+        epss_high_threshold=settings.epss_high_threshold,
+        epss_medium_threshold=settings.epss_medium_threshold,
         guardrails=GuardrailEngine(
             protected_cidrs=settings.protected_cidrs,
             auto_approve_severities=settings.auto_approve_severities,
@@ -116,6 +124,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "storage": "sqlite" if settings.database else "memory",
             "playbooks": sorted(soar.playbooks),
             "auth": settings.auth_enabled,
+            "enrichment": settings.enrichment_enabled,
         }
 
     @app.get("/api/me")

@@ -25,6 +25,12 @@ class Settings:
     ttl_check_seconds: float = 15.0
     # False só nos testes; no settings.yaml vem ligado.
     auth_enabled: bool = False
+    # Enriquecimento por CISA KEV + FIRST EPSS (desligado nos testes).
+    enrichment_enabled: bool = False
+    kev_url: str = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    epss_url: str = "https://api.first.org/data/v1/epss"
+    epss_high_threshold: float = 0.5
+    epss_medium_threshold: float = 0.1
 
 
 def load_settings(path: Path | None = None) -> Settings:
@@ -38,6 +44,7 @@ def load_settings(path: Path | None = None) -> Settings:
     storage = raw.get("storage") or {}
     scheduler = raw.get("scheduler") or {}
     auth = raw.get("auth") or {}
+    enrich = raw.get("enrichment") or {}
     database = storage.get("database")
     if database and database != ":memory:" and not Path(database).is_absolute():
         database = str(PROJECT_ROOT / database)
@@ -49,4 +56,9 @@ def load_settings(path: Path | None = None) -> Settings:
         database=database,
         ttl_check_seconds=float(scheduler.get("ttl_check_seconds", 15)),
         auth_enabled=bool(auth.get("enabled", True)),
+        enrichment_enabled=bool(enrich.get("enabled", True)),
+        kev_url=enrich.get("kev_url") or defaults.kev_url,
+        epss_url=enrich.get("epss_url") or defaults.epss_url,
+        epss_high_threshold=float(enrich.get("epss_high_threshold", defaults.epss_high_threshold)),
+        epss_medium_threshold=float(enrich.get("epss_medium_threshold", defaults.epss_medium_threshold)),
     )

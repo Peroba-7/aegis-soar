@@ -12,6 +12,8 @@ from src.domain.models import (
 )
 from src.domain.state_machine import InvalidStateTransitionError, transition_incident
 from src.engine.playbooks import Playbook
+from src.enrichment import ThreatIntel
+from src.enrichment.threat_intel import find_cve
 from src.executors import Executor, ExecutorError
 from src.security.audit_chain import AuditLedger
 from src.security.guardrails import GuardrailEngine
@@ -30,11 +32,17 @@ class Orchestrator:
         ledger: AuditLedger | None = None,
         playbooks: dict[str, Playbook] | None = None,
         repository: IncidentRepository | None = None,
+        intel: ThreatIntel | None = None,
+        epss_high_threshold: float = 0.5,
+        epss_medium_threshold: float = 0.1,
     ) -> None:
         self.guardrails = guardrails
         self.executor = executor
         self.ledger = ledger or AuditLedger()
         self.playbooks = playbooks or {}
+        self.intel = intel
+        self.epss_high_threshold = epss_high_threshold
+        self.epss_medium_threshold = epss_medium_threshold
         self.repo: IncidentRepository = repository or InMemoryRepository()
         # Evita que dois alertas simultâneos do mesmo IP abram dois incidentes.
         self._ingest_lock = threading.Lock()
@@ -111,6 +119,9 @@ class Orchestrator:
             },
         )
 
+        # Inteligência de ameaça (KEV/EPSS) pode escalar a severidade antes dos guardrails.
+        self._enrich(incident, data)
+
         self._move(incident, IncidentState.EVALUATING_GUARDRAILS, "guardrails")
         verdict = self.guardrails.evaluate(incident.target_ip, incident.severity.value)
         incident.guardrail_reason = verdict.reason
@@ -175,6 +186,27 @@ class Orchestrator:
         for incident_id in expired:
             self.rollback(incident_id, "ttl-scheduler", "TTL expirado: rollback automático")
         return expired
+
+    def _enrich(self, incident: IncidentRecord, data: IncidentInput) -> None:
+        """Consulta KEV/EPSS por CVE e escala a severidade se a ameaça for explorada."""
+        if self.intel is None:
+            return
+        cve = find_cve(data.cve, str(data.metadata.get("cve", "")), data.event_type)
+        if not cve:
+            return
+        result = self.intel.enrich(cve)
+        incident.cve = result.cve
+        incident.enrichment = result.as_dict()
+        self.ledger.record("INCIDENT_ENRICHED", {"incident_id": incident.incident_id, **result.as_dict()})
+        floor = result.suggested_floor(self.epss_high_threshold, self.epss_medium_threshold)
+        if floor and floor.rank > incident.severity.rank:
+            before = incident.severity.value
+            incident.severity = floor
+            self.ledger.record(
+                "SEVERITY_ESCALATED",
+                {"incident_id": incident.incident_id, "from": before, "to": floor.value,
+                 "reason": result.note},
+            )
 
     # ---------- interno ----------
     def _move(self, incident: IncidentRecord, state: IncidentState, actor: str, note: str = "") -> None:

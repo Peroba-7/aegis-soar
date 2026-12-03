@@ -58,6 +58,7 @@ class IncidentInput(BaseModel):
     severity: Severity = Severity.HIGH
     recommended_action: ActionType = ActionType.BLOCK_IP_TEMP
     ttl_seconds: int = Field(default=1800, ge=60, le=86400)
+    cve: str | None = Field(default=None, examples=["CVE-2021-44228"])
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -78,4 +79,6 @@ class IncidentRecord(BaseModel):
     rollback_at: datetime | None = None
     occurrences: int = 1
     last_seen_at: datetime | None = None
+    cve: str | None = None
+    enrichment: dict[str, Any] | None = None
     history: list[dict[str, Any]] = Field(default_factory=list)

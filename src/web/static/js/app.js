@@ -74,6 +74,20 @@ function reason(i) {
   return `${STATE_PT[last.to_state] || last.to_state} por ${last.actor}`;
 }
 
+function threatBadges(i) {
+  const e = i.enrichment;
+  if (!e || !e.cve) return "";
+  const out = [`<span class="cve" title="${esc(e.note || "")}">${esc(e.cve)}</span>`];
+  if (e.known_exploited) out.push(`<span class="kev" title="Explorada ativamente (CISA KEV)">KEV</span>`);
+  if (e.kev_ransomware) out.push(`<span class="kev ransom" title="Ligada a ransomware">RANSOM</span>`);
+  if (e.epss_score != null) {
+    const pct = Math.round(e.epss_score * 100);
+    const cls = pct >= 50 ? "epss hi" : pct >= 10 ? "epss mid" : "epss";
+    out.push(`<span class="${cls}" title="Probabilidade de exploração (FIRST EPSS)">EPSS ${pct}%</span>`);
+  }
+  return out.join(" ");
+}
+
 function renderIncidents(list) {
   $("#incidents").innerHTML = list.length ? list.map((i) => `
     <tr>
@@ -81,11 +95,12 @@ function renderIncidents(list) {
       <td>${esc(i.source_sensor)}<br><small>${esc(i.event_type)}</small></td>
       <td>${esc(i.target_ip)}${i.occurrences > 1 ? ` <span class="count" title="Visto ${i.occurrences} vezes">×${i.occurrences}</span>` : ""}</td>
       <td class="sev-${esc(i.severity)}">${esc(i.severity)}</td>
+      <td>${threatBadges(i)}</td>
       <td><span class="pill s-${esc(i.state)}">${esc(i.state)}</span></td>
       <td><small>${esc(reason(i))}</small></td>
       <td>${(canAct() ? ACTIONS[i.state] || [] : []).map(([a, l, c]) =>
         `<button class="small ${c}" data-id="${esc(i.incident_id)}" data-action="${a}">${l}</button>`).join("")}</td>
-    </tr>`).join("") : `<tr><td colspan="7" style="color:var(--muted)">Nenhum incidente ainda.</td></tr>`;
+    </tr>`).join("") : `<tr><td colspan="8" style="color:var(--muted)">Nenhum incidente ainda.</td></tr>`;
 }
 
 function renderAudit(a) {

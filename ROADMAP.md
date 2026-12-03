@@ -7,9 +7,10 @@ deduplicacao, integracao com o NetSentinel, 41 testes. Tudo no GitHub.
 > Nota: manter o Aegis SEPARADO do relatorio de pentest (nao integrar os dois).
 
 ## 1. Enxergar mais (inteligencia sobre o incidente)
+- [x] Enriquecimento por CVE: CISA KEV (explorada ativamente) + FIRST EPSS (probabilidade)
 - [ ] Enriquecimento de IP: reputacao (AbuseIPDB), pais, ASN, visto antes
 - [ ] Correlacao: ligar incidentes do mesmo atacante (ASN/tecnica/janela)
-- [ ] Score de risco composto: severidade + reputacao + historico
+- [~] Score de risco composto: severidade escala por KEV/EPSS (falta reputacao do IP e historico)
 
 ## 2. Agir de verdade (sair do dry-run com seguranca)
 - [ ] Executor real plugavel (Windows Firewall / iptables), atras dos guardrails
