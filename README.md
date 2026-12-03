@@ -5,6 +5,8 @@ máquina de estados e cadeia de auditoria encadeada por SHA-256.
 
 ## Arquitetura
 
+> 💡 Versão **animada** (pulsos de luz seguindo o fluxo): abra [`docs/arquitetura.html`](docs/arquitetura.html) no navegador.
+
 ```mermaid
 flowchart TD
     SENSOR["Sensores<br/>(NetSentinel, Suricata, ...)"] -->|"POST /api/incidents<br/>(chave sensor)"| API
