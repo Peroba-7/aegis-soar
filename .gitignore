@@ -6,3 +6,5 @@ __pycache__/
 data/
 *.db
 .ruff_cache/
+config/settings.yaml
+tools/token.txt

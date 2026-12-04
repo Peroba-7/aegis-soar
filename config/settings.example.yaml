@@ -38,5 +38,5 @@ telegram:
   # Aprovar/Rejeitar que funcionam pelo celular. Crie o bot no @BotFather.
   enabled: false
   bot_token: ""        # token do @BotFather
-  chat_id: ""          # seu chat/grupo (só ele pode aprovar)
+  chat_id: ""          # seu chat/grupo (so ele pode aprovar)
   alert_min_severity: HIGH   # só alerta deste nível para cima
