@@ -21,6 +21,7 @@ deduplicacao, integracao com o NetSentinel, 41 testes. Tudo no GitHub.
 - [ ] Fila de eventos (Redis) para picos de alertas
 - [ ] Varios sensores ao mesmo tempo (Suricata, CrowdSec, honeypots)
 - [ ] Migrar SQLite -> PostgreSQL quando o volume crescer
+- [ ] Metricas com DuckDB (open-source, analitico embutido) se o volume crescer
 
 ## 4. Provar e medir
 - [x] Painel de metricas: MTTR, por sensor, por severidade, taxa de auto-aprovacao
