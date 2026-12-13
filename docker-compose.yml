@@ -1,0 +1,20 @@
+# Sobe o Aegis com:   docker compose up -d --build
+# Crie uma chave:     docker compose exec aegis python -m src.cli criar carap analyst
+services:
+  aegis:
+    build: .
+    container_name: aegis-soar
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8090:8090"   # só na sua máquina; troque por "8090:8090" para a rede
+    volumes:
+      - ./config/settings.yaml:/app/config/settings.yaml:ro   # sua config (com segredos)
+      - aegis-data:/app/data                                  # banco SQLite + caches
+    environment:
+      # Ollama rodando no Windows/Mac, fora do container
+      - AEGIS_OLLAMA_URL=http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  aegis-data:

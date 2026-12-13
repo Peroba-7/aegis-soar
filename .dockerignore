@@ -1,0 +1,13 @@
+.venv/
+.git/
+.github/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+*.db
+.env
+config/settings.yaml
+tools/token.txt
+docs/
+tests/
