@@ -118,3 +118,9 @@ def test_settings_env_overrides_ollama_url(tmp_path, monkeypatch):
     s = load_settings(cfg)
     assert s.ai_enabled and s.ai_model == "llama3.2"
     assert s.ai_ollama_url == "http://host.docker.internal:11434"
+
+
+def test_ollama_error_detail_is_shown():
+    s = summarizer(lambda r: httpx.Response(500, json={"error": "model requires more system memory"}))
+    with pytest.raises(SummaryUnavailableError, match="requires more system memory"):
+        s.summarize(make_soar().ingest(alert()))

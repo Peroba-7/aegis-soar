@@ -99,6 +99,13 @@ class OllamaSummarizer:
         if resp.status_code == 404:
             raise SummaryUnavailableError(
                 f"Modelo '{self.model}' não encontrado. Rode: ollama pull {self.model}")
+        if resp.status_code >= 400:
+            try:
+                detail = resp.json().get("error") or resp.text
+            except ValueError:
+                detail = resp.text
+            raise SummaryUnavailableError(
+                f"O Ollama falhou ao rodar '{self.model}' (HTTP {resp.status_code}): {str(detail)[:300]}")
         try:
             resp.raise_for_status()
             text = (resp.json().get("message") or {}).get("content", "").strip()
