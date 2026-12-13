@@ -41,6 +41,9 @@ def format_alert(incident: IncidentRecord) -> str:
         lines.append(f"🧨 {html.escape(e.get('cve') or '')}: {tag}")
     elif e.get("cve"):
         lines.append(f"CVE: {html.escape(e['cve'])}")
+    r = incident.reputation or {}
+    if r.get("listed"):
+        lines.append(f"☠️ Reputação: {html.escape('; '.join(r.get('labels') or []))}")
     if incident.correlation and incident.correlation.get("count", 0) >= 2:
         lines.append(f"🔗 Campanha: {incident.correlation['count']} IPs")
     if incident.occurrences > 1:
