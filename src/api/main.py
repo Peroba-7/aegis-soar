@@ -53,7 +53,8 @@ def build_orchestrator(settings: Settings) -> Orchestrator:
         reputation = IPReputation(cache_dir, ttl_seconds=settings.reputation_ttl_seconds)
     summarizer = None
     if settings.ai_enabled:
-        summarizer = OllamaSummarizer(settings.ai_ollama_url, settings.ai_model, settings.ai_timeout_seconds)
+        summarizer = OllamaSummarizer(settings.ai_ollama_url, settings.ai_model, settings.ai_timeout_seconds,
+                                      num_gpu=settings.ai_num_gpu)
     notifier = None
     if settings.telegram_enabled and settings.telegram_bot_token and settings.telegram_chat_id:
         notifier = TelegramNotifier(

@@ -124,3 +124,27 @@ def test_ollama_error_detail_is_shown():
     s = summarizer(lambda r: httpx.Response(500, json={"error": "model requires more system memory"}))
     with pytest.raises(SummaryUnavailableError, match="requires more system memory"):
         s.summarize(make_soar().ingest(alert()))
+
+
+def test_num_gpu_zero_forces_cpu():
+    seen = {}
+
+    def spy(request):
+        seen.update(json.loads(request.content)["options"])
+        return ollama(request)
+
+    s = OllamaSummarizer("http://ollama.test", "qwen2.5:7b", num_gpu=0,
+                         client=httpx.Client(transport=httpx.MockTransport(spy)))
+    s.summarize(make_soar().ingest(alert()))
+    assert seen["num_gpu"] == 0
+
+
+def test_num_gpu_omitted_by_default():
+    seen = {}
+
+    def spy(request):
+        seen.update(json.loads(request.content)["options"])
+        return ollama(request)
+
+    summarizer(spy).summarize(make_soar().ingest(alert()))
+    assert "num_gpu" not in seen

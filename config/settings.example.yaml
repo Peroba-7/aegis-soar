@@ -55,3 +55,4 @@ ai:
   ollama_url: http://127.0.0.1:11434
   model: qwen2.5:3b         # bom em português e leve: qwen2.5:3b (ollama pull qwen2.5:3b)
   timeout_seconds: 60
+  # num_gpu: 0          # 0 = só processador; use se a placa de vídeo for antiga e travar

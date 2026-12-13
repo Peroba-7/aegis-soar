@@ -65,9 +65,12 @@ class OllamaSummarizer:
         model: str = "qwen2.5:7b",
         timeout: float = 60.0,
         client: httpx.Client | None = None,
+        num_gpu: int | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model = model
+        # 0 = roda só no processador (útil quando a placa de vídeo é antiga e trava).
+        self.num_gpu = num_gpu
         self._client = client or httpx.Client(timeout=timeout)
 
     def status(self) -> dict[str, Any]:
@@ -82,10 +85,13 @@ class OllamaSummarizer:
         return {"online": True, "model": self.model, "model_available": available}
 
     def summarize(self, incident: IncidentRecord) -> dict[str, Any]:
+        options: dict[str, Any] = {"temperature": 0.2}
+        if self.num_gpu is not None:
+            options["num_gpu"] = self.num_gpu
         payload = {
             "model": self.model,
             "stream": False,
-            "options": {"temperature": 0.2},
+            "options": options,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": json.dumps(incident_facts(incident), ensure_ascii=False)},

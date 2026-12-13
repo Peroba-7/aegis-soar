@@ -46,6 +46,7 @@ class Settings:
     ai_ollama_url: str = "http://127.0.0.1:11434"
     ai_model: str = "qwen2.5:3b"
     ai_timeout_seconds: float = 60.0
+    ai_num_gpu: int | None = None   # 0 = só CPU
 
 
 def load_settings(path: Path | None = None) -> Settings:
@@ -91,4 +92,5 @@ def load_settings(path: Path | None = None) -> Settings:
         ai_ollama_url=os.environ.get("AEGIS_OLLAMA_URL") or ai.get("ollama_url") or defaults.ai_ollama_url,
         ai_model=ai.get("model") or defaults.ai_model,
         ai_timeout_seconds=float(ai.get("timeout_seconds", defaults.ai_timeout_seconds)),
+        ai_num_gpu=int(ai["num_gpu"]) if ai.get("num_gpu") is not None else None,
     )
