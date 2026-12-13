@@ -38,6 +38,14 @@ class Settings:
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
     telegram_alert_min_severity: str = "HIGH"
+    # Reputação de IP por listas públicas (desligado nos testes).
+    reputation_enabled: bool = False
+    reputation_ttl_seconds: float = 6 * 3600.0
+    # Resumo de incidente por IA local via Ollama (desligado nos testes).
+    ai_enabled: bool = False
+    ai_ollama_url: str = "http://127.0.0.1:11434"
+    ai_model: str = "qwen2.5:3b"
+    ai_timeout_seconds: float = 60.0
 
 
 def load_settings(path: Path | None = None) -> Settings:
@@ -53,6 +61,8 @@ def load_settings(path: Path | None = None) -> Settings:
     auth = raw.get("auth") or {}
     enrich = raw.get("enrichment") or {}
     tg = raw.get("telegram") or {}
+    rep = raw.get("reputation") or {}
+    ai = raw.get("ai") or {}
     database = storage.get("database")
     if database and database != ":memory:" and not Path(database).is_absolute():
         database = str(PROJECT_ROOT / database)
@@ -74,4 +84,11 @@ def load_settings(path: Path | None = None) -> Settings:
         telegram_bot_token=tg.get("bot_token") or "",
         telegram_chat_id=str(tg.get("chat_id") or ""),
         telegram_alert_min_severity=(tg.get("alert_min_severity") or defaults.telegram_alert_min_severity).upper(),
+        reputation_enabled=bool(rep.get("enabled", False)),
+        reputation_ttl_seconds=float(rep.get("ttl_hours", 6)) * 3600.0,
+        ai_enabled=bool(ai.get("enabled", False)),
+        # AEGIS_OLLAMA_URL vence o arquivo (usado no Docker: host.docker.internal).
+        ai_ollama_url=os.environ.get("AEGIS_OLLAMA_URL") or ai.get("ollama_url") or defaults.ai_ollama_url,
+        ai_model=ai.get("model") or defaults.ai_model,
+        ai_timeout_seconds=float(ai.get("timeout_seconds", defaults.ai_timeout_seconds)),
     )

@@ -92,4 +92,6 @@ class IncidentRecord(BaseModel):
     cve: str | None = None
     enrichment: dict[str, Any] | None = None
     correlation: dict[str, Any] | None = None
+    reputation: dict[str, Any] | None = None
+    ai_summary: dict[str, Any] | None = None
     history: list[dict[str, Any]] = Field(default_factory=list)

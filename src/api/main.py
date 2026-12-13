@@ -14,11 +14,13 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from src.ai import OllamaSummarizer, SummaryUnavailableError
 from src.config import Settings, load_settings
 from src.domain.models import IncidentInput, IncidentRecord
 from src.domain.state_machine import InvalidStateTransitionError
 from src.engine import IncidentNotFoundError, Orchestrator, load_playbooks
-from src.enrichment import ThreatIntel
+from src.engine.orchestrator import SummaryDisabledError
+from src.enrichment import IPReputation, ThreatIntel
 from src.executors import build_executor
 from src.notifications import TelegramNotifier
 from src.security.auth import KeyStore, Principal, Role
@@ -45,6 +47,13 @@ def build_orchestrator(settings: Settings) -> Orchestrator:
     if settings.enrichment_enabled:
         cache_dir = Path(settings.database).parent if settings.database else Path("data")
         intel = ThreatIntel(settings.kev_url, settings.epss_url, cache_dir)
+    reputation = None
+    if settings.reputation_enabled:
+        cache_dir = Path(settings.database).parent if settings.database else Path("data")
+        reputation = IPReputation(cache_dir, ttl_seconds=settings.reputation_ttl_seconds)
+    summarizer = None
+    if settings.ai_enabled:
+        summarizer = OllamaSummarizer(settings.ai_ollama_url, settings.ai_model, settings.ai_timeout_seconds)
     notifier = None
     if settings.telegram_enabled and settings.telegram_bot_token and settings.telegram_chat_id:
         notifier = TelegramNotifier(
@@ -56,6 +65,8 @@ def build_orchestrator(settings: Settings) -> Orchestrator:
         ledger=store.ledger() if store else None,
         intel=intel,
         alerter=notifier,
+        reputation=reputation,
+        summarizer=summarizer,
         epss_high_threshold=settings.epss_high_threshold,
         epss_medium_threshold=settings.epss_medium_threshold,
         correlation_window_seconds=settings.correlation_window_seconds,
@@ -127,7 +138,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             with contextlib.suppress(asyncio.CancelledError):
                 await t
 
-    app = FastAPI(title="Aegis SOAR", version="0.3.0", lifespan=lifespan)
+    app = FastAPI(title="Aegis SOAR", version="0.4.0", lifespan=lifespan)
     app.state.soar = soar
     app.state.keys = keys
     app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
@@ -135,6 +146,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(IncidentNotFoundError)
     async def _not_found(_: Request, exc: IncidentNotFoundError) -> JSONResponse:
         return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    @app.exception_handler(SummaryDisabledError)
+    async def _ai_off(_: Request, exc: SummaryDisabledError) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(SummaryUnavailableError)
+    async def _ai_down(_: Request, exc: SummaryUnavailableError) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"detail": str(exc)})
 
     @app.exception_handler(InvalidStateTransitionError)
     async def _conflict(_: Request, exc: InvalidStateTransitionError) -> JSONResponse:
@@ -154,6 +173,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "auth": settings.auth_enabled,
             "enrichment": settings.enrichment_enabled,
             "telegram": getattr(soar, "telegram", None) is not None,
+            "reputation": soar.reputation is not None,
+            "ai": soar.summarizer is not None,
         }
 
     @app.get("/api/me")
@@ -192,6 +213,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/incidents/{incident_id}/rollback")
     def rollback(incident_id: str, d: Decision, p: Principal = Depends(require(ACT))) -> IncidentRecord:
         return soar.rollback(incident_id, actor(p, d), d.note)
+
+    @app.post("/api/incidents/{incident_id}/summary")
+    def summary(incident_id: str, d: Decision, p: Principal = Depends(require(ACT))) -> IncidentRecord:
+        return soar.summarize(incident_id, actor(p, d))
+
+    @app.get("/api/ai/status")
+    def ai_status(_: Principal = Depends(require(READ))) -> dict:
+        if soar.summarizer is None:
+            return {"enabled": False}
+        return {"enabled": True, **soar.summarizer.status()}
 
     @app.get("/api/metrics")
     def metrics(_: Principal = Depends(require(READ))) -> dict:

@@ -40,3 +40,18 @@ telegram:
   bot_token: ""        # token do @BotFather
   chat_id: ""          # seu chat/grupo (so ele pode aprovar)
   alert_min_severity: HIGH   # só alerta deste nível para cima
+
+reputation:
+  # Reputação de IP por listas públicas e gratuitas (abuse.ch Feodo, Spamhaus DROP,
+  # blocklist.de, saídas do Tor). As listas são baixadas e consultadas localmente:
+  # nenhum IP é enviado a terceiros. Estar listado é um sinal, não uma prova.
+  enabled: true
+  ttl_hours: 6          # de quanto em quanto tempo rebaixar as listas
+
+ai:
+  # Resumo + sugestão de cada incidente por IA LOCAL (Ollama). Nada sai da máquina.
+  # A IA só sugere: nunca aprova nem executa nada. Botão "🤖 IA" no painel.
+  enabled: true
+  ollama_url: http://127.0.0.1:11434
+  model: qwen2.5:3b         # bom em português e leve: qwen2.5:3b (ollama pull qwen2.5:3b)
+  timeout_seconds: 60

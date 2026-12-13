@@ -48,6 +48,15 @@ const ACTIONS = {
   CONTAINED: [["rollback", "Rollback", "warn"]],
 };
 
+let aiEnabled = false;
+fetch("/api/health").then((r) => r.json()).then((h) => { aiEnabled = !!h.ai; refresh(); }).catch(() => {});
+
+function aiRow(i) {
+  const s = i.ai_summary;
+  if (!s || !s.text) return "";
+  return `<tr class="ai-row"><td colspan="8"><span class="ai-tag" title="${esc(s.disclaimer || "")}">🤖 IA local · ${esc(s.model)}</span><div class="ai-text">${esc(s.text)}</div></td></tr>`;
+}
+
 async function act(id, action) {
   try {
     await api(`/api/incidents/${id}/${action}`, { method: "POST", body: JSON.stringify({ actor: "analista" }) });
@@ -126,6 +135,13 @@ function threatBadges(i) {
   return out.join(" ");
 }
 
+function reputationBadge(i) {
+  const r = i.reputation;
+  if (!r || !r.listed) return "";
+  const tor = r.sources.length === 1 && r.sources[0] === "tor_exit";
+  return ` <span class="${tor ? "rep tor" : "rep"}" title="${esc(r.note || "")}">${tor ? "TOR" : "REPUTAÇÃO"}</span>`;
+}
+
 function campaignBadge(i) {
   const c = i.correlation;
   if (!c || (c.count || 0) < 2) return "";
@@ -140,12 +156,13 @@ function renderIncidents(list) {
       <td>${esc(i.source_sensor)}<br><small>${esc(i.event_type)}</small></td>
       <td>${esc(i.target_ip)}${i.occurrences > 1 ? ` <span class="count" title="Visto ${i.occurrences} vezes">×${i.occurrences}</span>` : ""}</td>
       <td class="sev-${esc(i.severity)}">${esc(i.severity)}</td>
-      <td>${threatBadges(i)}${campaignBadge(i)}</td>
+      <td>${threatBadges(i)}${reputationBadge(i)}${campaignBadge(i)}</td>
       <td><span class="pill s-${esc(i.state)}">${esc(i.state)}</span></td>
       <td><small>${esc(reason(i))}</small></td>
       <td>${(canAct() ? ACTIONS[i.state] || [] : []).map(([a, l, c]) =>
-        `<button class="small ${c}" data-id="${esc(i.incident_id)}" data-action="${a}">${l}</button>`).join("")}</td>
-    </tr>`).join("") : `<tr><td colspan="9" style="color:var(--muted)">Nenhum incidente ainda.</td></tr>`;
+        `<button class="small ${c}" data-id="${esc(i.incident_id)}" data-action="${a}">${l}</button>`).join("")}${
+        canAct() && aiEnabled ? `<button class="small" data-id="${esc(i.incident_id)}" data-action="summary" title="Resumo e sugestão pela IA local (Ollama)">🤖 IA</button>` : ""}</td>
+    </tr>${aiRow(i)}`).join("") : `<tr><td colspan="9" style="color:var(--muted)">Nenhum incidente ainda.</td></tr>`;
 }
 
 function renderAudit(a) {
@@ -167,7 +184,9 @@ async function refresh() {
 
 $("#incidents").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-action]");
-  if (b) act(b.dataset.id, b.dataset.action);
+  if (!b) return;
+  if (b.dataset.action === "summary") { b.disabled = true; b.textContent = "Pensando…"; }
+  act(b.dataset.id, b.dataset.action);
 });
 
 $("#incident-form").addEventListener("submit", async (e) => {

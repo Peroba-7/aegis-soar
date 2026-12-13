@@ -2,15 +2,18 @@
 
 Estado atual: API + dashboard, guardrails, playbooks, maquina de estados,
 auditoria SHA-256, SQLite, rollback por TTL, autenticacao por papeis,
-deduplicacao, integracao com o NetSentinel, 41 testes. Tudo no GitHub.
+deduplicacao, integracao com o NetSentinel, KEV/EPSS, correlacao, metricas,
+Telegram, reputacao de IP, IA local, Docker e CI. 93 testes. Tudo no GitHub.
 
 > Nota: manter o Aegis SEPARADO do relatorio de pentest (nao integrar os dois).
 
 ## 1. Enxergar mais (inteligencia sobre o incidente)
 - [x] Enriquecimento por CVE: CISA KEV (explorada ativamente) + FIRST EPSS (probabilidade)
-- [ ] Enriquecimento de IP: reputacao (AbuseIPDB), pais, ASN, visto antes
+- [x] Reputacao de IP por listas publicas locais (Feodo, Spamhaus DROP, blocklist.de, Tor)
+- [ ] Enriquecimento de IP: pais, ASN, AbuseIPDB (com chave opcional)
+- [x] Resumo e sugestao por IA local (Ollama), so consultivo e auditado
 - [x] Correlacao: campanhas por CVE ou tipo de evento numa janela
-- [~] Score de risco composto: severidade escala por KEV/EPSS (falta reputacao do IP e historico)
+- [~] Score de risco composto: severidade escala por KEV/EPSS e reputacao do IP (falta historico)
 
 ## 2. Agir de verdade (sair do dry-run com seguranca)
 - [ ] Executor real plugavel (Windows Firewall / iptables), atras dos guardrails
@@ -40,6 +43,6 @@ deduplicacao, integracao com o NetSentinel, 41 testes. Tudo no GitHub.
 
 ## Extras / pendencias
 - [ ] MITRE ATT&CK nos playbooks (T1046, T1110, ...)
-- [ ] Docker para o Aegis (empacotar junto com o NetSentinel)
-- [ ] GitHub Actions rodando os 41 testes a cada push
+- [x] Docker para o Aegis (falta empacotar junto com o NetSentinel)
+- [x] GitHub Actions rodando os testes a cada push (Python 3.12 e 3.13)
 - [ ] Revogar a chave 'netsentinel' duplicada

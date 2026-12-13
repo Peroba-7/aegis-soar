@@ -28,6 +28,10 @@ class IncidentNotFoundError(Exception):
     pass
 
 
+class SummaryDisabledError(Exception):
+    pass
+
+
 class Orchestrator:
     def __init__(
         self,
@@ -38,6 +42,8 @@ class Orchestrator:
         repository: IncidentRepository | None = None,
         intel: ThreatIntel | None = None,
         alerter: Any = None,
+        reputation: Any = None,
+        summarizer: Any = None,
         epss_high_threshold: float = 0.5,
         epss_medium_threshold: float = 0.1,
         correlation_window_seconds: float = 3600.0,
@@ -48,6 +54,8 @@ class Orchestrator:
         self.playbooks = playbooks or {}
         self.intel = intel
         self.alerter = alerter
+        self.reputation = reputation
+        self.summarizer = summarizer
         self.epss_high_threshold = epss_high_threshold
         self.epss_medium_threshold = epss_medium_threshold
         self.correlation_window = correlation_window_seconds
@@ -170,6 +178,8 @@ class Orchestrator:
 
         # Inteligência de ameaça (KEV/EPSS) pode escalar a severidade antes dos guardrails.
         self._enrich(incident, data)
+        # Reputação do IP em listas públicas (consulta local, em cache).
+        self._check_reputation(incident)
         # Correlação: este incidente faz parte de uma campanha maior?
         self._correlate(incident)
 
@@ -231,6 +241,21 @@ class Orchestrator:
         self.repo.save(incident)
         return incident
 
+    def summarize(self, incident_id: str, actor: str) -> IncidentRecord:
+        """Pede à IA local um resumo + sugestão. Só informa: não muda o estado."""
+        if self.summarizer is None:
+            raise SummaryDisabledError("Resumo por IA está desligado (seção 'ai' do settings.yaml)")
+        result = self.summarizer.summarize(self.get(incident_id))
+        incident = self.get(incident_id)  # relê: o estado pode ter mudado durante a geração
+        incident.ai_summary = result
+        self.repo.save(incident)
+        self.ledger.record(
+            "AI_SUMMARY",
+            {"incident_id": incident_id, "model": result["model"], "sha256": result["sha256"],
+             "requested_by": actor},
+        )
+        return incident
+
     def expire_due(self) -> list[str]:
         """Reverte automaticamente contenções cujo TTL já expirou."""
         now = datetime.now(UTC)
@@ -262,6 +287,29 @@ class Orchestrator:
                 "SEVERITY_ESCALATED",
                 {"incident_id": incident.incident_id, "from": before, "to": floor.value,
                  "reason": result.note},
+            )
+
+    def _check_reputation(self, incident: IncidentRecord) -> None:
+        """Marca o IP se ele consta em listas públicas e aplica um piso conservador."""
+        if self.reputation is None:
+            return
+        try:
+            rep = self.reputation.check(incident.target_ip)
+        except Exception:  # reputação nunca pode derrubar a ingestão
+            log.exception("Falha ao consultar reputação de IP")
+            return
+        if not rep.public:
+            return
+        incident.reputation = rep.as_dict()
+        self.ledger.record("IP_REPUTATION", {"incident_id": incident.incident_id, **rep.as_dict()})
+        floor = self.reputation.floor_for(rep)
+        if floor and floor.rank > incident.severity.rank:
+            before = incident.severity.value
+            incident.severity = floor
+            self.ledger.record(
+                "SEVERITY_ESCALATED",
+                {"incident_id": incident.incident_id, "from": before, "to": floor.value,
+                 "reason": rep.note},
             )
 
     def _correlate(self, incident: IncidentRecord) -> None:

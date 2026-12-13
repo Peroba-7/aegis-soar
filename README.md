@@ -1,5 +1,7 @@
 # Aegis SOAR
 
+[![testes](https://github.com/Peroba-7/aegis-soar/actions/workflows/tests.yml/badge.svg)](https://github.com/Peroba-7/aegis-soar/actions/workflows/tests.yml)
+
 Orquestrador de resposta a incidentes com guardrails, aprovação humana,
 máquina de estados e cadeia de auditoria encadeada por SHA-256.
 
@@ -66,6 +68,53 @@ o incidente segue sem enriquecimento. Configure em `config/settings.yaml` → `e
 Exemplo para testar: envie um incidente com a CVE `CVE-2021-44228` (Log4Shell) —
 ela está no KEV e com EPSS altíssimo, então o Aegis a eleva a `CRITICAL`.
 
+## Reputação de IP
+
+Cada IP público é checado em listas abertas e gratuitas, **baixadas e consultadas
+localmente** (nenhum IP vai para terceiros), com cache em disco e fallback offline:
+
+| Lista | O que indica | Piso de severidade |
+|---|---|---|
+| abuse.ch Feodo Tracker | servidor C2 de botnet | `HIGH` |
+| Spamhaus DROP | rede sequestrada/criminosa | `HIGH` |
+| blocklist.de | atacante reportado recentemente | `MEDIUM` |
+| Saídas do Tor | anonimização | só etiqueta (não escala) |
+
+Estar listado é um **sinal, não uma prova**: por isso os pisos são conservadores e
+nunca rebaixam a severidade. IPs privados/reservados são ignorados. Eventos
+`IP_REPUTATION` e `SEVERITY_ESCALATED` na auditoria; selo `REPUTAÇÃO`/`TOR` no painel.
+Configure em `config/settings.yaml` → `reputation`.
+
+## Resumo por IA local (Ollama)
+
+Botão **🤖 IA** no painel: um modelo rodando **na sua máquina** (via [Ollama](https://ollama.com))
+lê os fatos do incidente (evento, IP, CVE/KEV/EPSS, reputação, campanha) e devolve
+um resumo, o nível de risco e uma sugestão de próximo passo. Nenhum dado sai da máquina.
+
+- A IA **só sugere**: não muda estado, não aprova, não executa.
+- O prompt recebe apenas fatos estruturados e é instruído a não inventar nada além deles.
+- Cada resumo entra na auditoria (`AI_SUMMARY`) com o modelo usado e o hash SHA-256 do texto.
+- Ollama fora do ar ou modelo ausente → erro claro (`503`), o resto do Aegis segue normal.
+
+```powershell
+ollama pull qwen2.5:3b   # leve e bom em português
+```
+
+Configure em `config/settings.yaml` → `ai`. Status: `GET /api/ai/status`.
+
+## Docker
+
+```powershell
+docker compose up -d --build
+docker compose exec aegis python -m src.cli criar carap analyst
+```
+
+Imagem `python:3.12-slim` com usuário sem privilégios, healthcheck em `/api/health`,
+banco num volume (`aegis-data`) e o seu `config/settings.yaml` montado só-leitura
+(crie a partir de `config/settings.example.yaml` antes de subir). A porta fica
+presa em `127.0.0.1:8090`. O container fala com o Ollama do Windows/Mac por
+`host.docker.internal` (variável `AEGIS_OLLAMA_URL`).
+
 ## Correlação e métricas
 
 **Correlação de campanhas:** incidentes de IPs diferentes que compartilham a mesma
@@ -113,6 +162,9 @@ Para desligar (só em desenvolvimento): `auth.enabled: false` em `config/setting
 python -m pytest
 ```
 
+O GitHub Actions roda a suíte inteira em Python 3.12 e 3.13 a cada push e pull request
+(`.github/workflows/tests.yml`).
+
 ## Estrutura
 
 | Pasta | Conteúdo |
@@ -120,7 +172,8 @@ python -m pytest
 | `src/domain` | Modelos e máquina de estados |
 | `src/security` | Guardrails, cadeia de auditoria e chaves de API |
 | `src/engine` | Orquestrador e carregamento de playbooks |
-| `src/enrichment` | Inteligência de ameaça (CISA KEV + FIRST EPSS) |
+| `src/enrichment` | Inteligência de ameaça (CISA KEV + FIRST EPSS) e reputação de IP |
+| `src/ai` | Resumo e sugestão por IA local (Ollama) |
 | `src/notifications` | Alertas e aprovação pelo Telegram |
 | `src/executors` | Executores de contenção (hoje só `dry-run`, simulado) |
 | `src/storage` | Persistência SQLite (incidentes + auditoria) |
