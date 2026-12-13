@@ -184,8 +184,13 @@ async function refresh() {
 
 $("#incidents").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-action]");
-  if (!b) return;
-  if (b.dataset.action === "summary") { b.disabled = true; b.textContent = "Pensando…"; }
+  if (!b || b.disabled) return;
+  // Rollback desfaz uma contenção ativa: pede confirmação para evitar clique acidental.
+  if (b.dataset.action === "rollback" &&
+      !confirm(`Desfazer a contenção de ${b.dataset.id}?\n\nO IP volta a ter acesso imediatamente.`)) return;
+  // Trava o botão até a resposta, evitando duplo clique (o próximo botão nasce no mesmo lugar).
+  b.disabled = true;
+  if (b.dataset.action === "summary") b.textContent = "Pensando…";
   act(b.dataset.id, b.dataset.action);
 });
 
