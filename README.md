@@ -7,7 +7,9 @@ máquina de estados e cadeia de auditoria encadeada por SHA-256.
 
 ## Arquitetura
 
-> 💡 Versão **animada** (pulsos de luz seguindo o fluxo): abra [`docs/arquitetura.html`](docs/arquitetura.html) no navegador.
+<p align="center"><img src="docs/arquitetura.gif" alt="Arquitetura animada do Aegis SOAR" width="560"></p>
+
+> 💡 Cada pulso de luz é um incidente percorrendo o fluxo. Versão interativa: [`docs/arquitetura.html`](docs/arquitetura.html).
 
 ```mermaid
 flowchart TD
@@ -127,6 +129,10 @@ tempo médio até conter (MTTR), taxa de auto-aprovação, incidentes com explor
 (KEV), número de campanhas, e distribuição por severidade, sensor e estado.
 
 ## Alertas e aprovação pelo Telegram
+
+<p align="center"><img src="docs/telegram.png" alt="Alertas do Aegis no Telegram com aprovação pelo celular" width="320"></p>
+
+*Alertas reais no celular: CVE explorada ativamente (KEV) ligada a ransomware, IP reconhecido como servidor C2 de botnet, e cada decisão registrada com o nome de quem aprovou ou rejeitou.*
 
 Opcional. Quando um incidente entra em **AWAITING_APPROVAL** (a partir de
 `alert_min_severity`), o Aegis manda uma mensagem ao analista com botões
