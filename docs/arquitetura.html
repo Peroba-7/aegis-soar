@@ -39,7 +39,7 @@
 <body>
 <header>
   <h1>🛡️ Aegis SOAR</h1>
-  <small>Arquitetura — o pulso de luz segue o caminho de um incidente</small>
+  <small>Arquitetura v0.4 — reputação de IP, IA local e aprovação pelo Telegram</small>
 </header>
 <div class="wrap">
 <svg id="diag" viewBox="0 0 920 1180" xmlns="http://www.w3.org/2000/svg">
@@ -65,6 +65,9 @@
     <path id="e_exec_cont" class="edge flow accent-green" d="M460,918 L460,948 L380,948 L380,960"/>
     <path id="e_cont_roll" class="edge flow accent-purple" d="M460,983 L520,983"/>
     <path id="e_orch_aud"  class="edge dot accent-cyan"   d="M540,407 L700,407 L700,660"/>
+    <path id="e_orch_ia"   class="edge dot accent-purple" d="M380,422 L320,422 L320,600 L290,600"/>
+    <path id="e_awa_tg"    class="edge flow accent-warn"  d="M370,794 L290,794"/>
+    <path id="e_tg_awa"    class="edge flow accent-green" d="M290,810 L370,810"/>
     <path id="e_orch_db"   class="edge dot accent-cyan"   d="M380,407 L210,407 L210,470"/>
   </g>
 
@@ -95,9 +98,19 @@
     <text class="lab" x="460" y="498">Enriquecimento</text>
     <text class="lab sm" x="460" y="516">escala severidade</text>
 
-    <rect class="node" x="716" y="478" width="168" height="52"/>
-    <text class="lab sm" x="800" y="498">CISA KEV</text>
-    <text class="lab sm" x="800" y="514">FIRST EPSS</text>
+    <rect class="node box-accent accent-green" x="716" y="460" width="176" height="88"/>
+    <text class="lab sm" x="804" y="480">CISA KEV · FIRST EPSS</text>
+    <text class="lab" x="804" y="503">Reputação de IP</text>
+    <text class="lab sm" x="804" y="522">abuse.ch · Spamhaus</text>
+    <text class="lab sm" x="804" y="537">blocklist.de · Tor</text>
+
+    <rect class="node box-accent accent-purple" x="100" y="574" width="190" height="54"/>
+    <text class="lab" x="195" y="594">🤖 IA local (Ollama)</text>
+    <text class="lab sm" x="195" y="612">resumo do incidente</text>
+
+    <rect class="node box-accent accent-warn" x="100" y="774" width="190" height="54"/>
+    <text class="lab" x="195" y="794">📱 Telegram</text>
+    <text class="lab sm" x="195" y="812">aprovar / rejeitar</text>
 
     <rect class="node box-accent accent-green" x="360" y="572" width="200" height="50"/>
     <text class="lab" x="460" y="597">Correlação (campanhas)</text>
@@ -137,8 +150,8 @@
 </svg>
 </div>
 <p class="legend">Cada <b>pulso de luz</b> é um incidente percorrendo o fluxo: entra, é autenticado,
-enriquecido com inteligência de ameaça, correlacionado, filtrado pelos guardrails,
-aprovado, contido e revertido — tudo registrado na cadeia de auditoria.</p>
+enriquecido com inteligência de ameaça e reputação de IP, resumido por IA local, correlacionado, filtrado pelos guardrails,
+aprovado pelo Telegram, contido e revertido — tudo registrado na cadeia de auditoria.</p>
 
 <script>
 (function () {
@@ -153,7 +166,8 @@ aprovado, contido e revertido — tudo registrado na cadeia de auditoria.</p>
     ["e_enr_cor","green",1,1.2], ["e_cor_guard","green",1,1.1],
     ["e_guard_awa","warn",1,1.4], ["e_awa_exec","warn",1,1.3],
     ["e_exec_cont","green",1,1.4], ["e_cont_roll","purple",1,1.1],
-    ["e_orch_aud","cyan",2,2.6], ["e_orch_db","cyan",1,2.0],
+    ["e_orch_aud","cyan",2,2.6], ["e_orch_ia","purple",1,2.0],
+    ["e_awa_tg","warn",1,1.0], ["e_tg_awa","green",1,1.0], ["e_orch_db","cyan",1,2.0],
   ];
   for (const [id, color, n, dur] of edges) {
     const path = document.getElementById(id);
