@@ -3,7 +3,7 @@
 Estado atual: API + dashboard, guardrails, playbooks, maquina de estados,
 auditoria SHA-256, SQLite, rollback por TTL, autenticacao por papeis,
 deduplicacao, integracao com o NetSentinel, KEV/EPSS, correlacao, metricas,
-Telegram, reputacao de IP, IA local, Docker e CI. 93 testes. Tudo no GitHub.
+Telegram, reputacao de IP, IA local, Docker e CI. 96 testes. Tudo no GitHub.
 
 > Nota: manter o Aegis SEPARADO do relatorio de pentest (nao integrar os dois).
 
