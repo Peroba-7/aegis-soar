@@ -43,6 +43,7 @@ class Orchestrator:
         intel: ThreatIntel | None = None,
         alerter: Any = None,
         reputation: Any = None,
+        domain_reputation: Any = None,
         summarizer: Any = None,
         epss_high_threshold: float = 0.5,
         epss_medium_threshold: float = 0.1,
@@ -55,6 +56,7 @@ class Orchestrator:
         self.intel = intel
         self.alerter = alerter
         self.reputation = reputation
+        self.domain_reputation = domain_reputation
         self.summarizer = summarizer
         self.epss_high_threshold = epss_high_threshold
         self.epss_medium_threshold = epss_medium_threshold
@@ -180,6 +182,8 @@ class Orchestrator:
         self._enrich(incident, data)
         # Reputação do IP em listas públicas (consulta local, em cache).
         self._check_reputation(incident)
+        # Reputação do domínio (Destroylist), se o sensor informou um domínio.
+        self._check_domain_reputation(incident)
         # Correlação: este incidente faz parte de uma campanha maior?
         self._correlate(incident)
 
@@ -303,6 +307,27 @@ class Orchestrator:
         incident.reputation = rep.as_dict()
         self.ledger.record("IP_REPUTATION", {"incident_id": incident.incident_id, **rep.as_dict()})
         floor = self.reputation.floor_for(rep)
+        if floor and floor.rank > incident.severity.rank:
+            before = incident.severity.value
+            incident.severity = floor
+            self.ledger.record(
+                "SEVERITY_ESCALATED",
+                {"incident_id": incident.incident_id, "from": before, "to": floor.value,
+                 "reason": rep.note},
+            )
+
+    def _check_domain_reputation(self, incident: IncidentRecord) -> None:
+        """Marca o domínio se ele consta na Destroylist e aplica um piso conservador."""
+        if self.domain_reputation is None or not incident.domain:
+            return
+        try:
+            rep = self.domain_reputation.check(incident.domain)
+        except Exception:  # reputação nunca pode derrubar a ingestão
+            log.exception("Falha ao consultar reputação de domínio")
+            return
+        incident.domain_reputation = rep.as_dict()
+        self.ledger.record("DOMAIN_REPUTATION", {"incident_id": incident.incident_id, **rep.as_dict()})
+        floor = self.domain_reputation.floor if rep.listed else None
         if floor and floor.rank > incident.severity.rank:
             before = incident.severity.value
             incident.severity = floor

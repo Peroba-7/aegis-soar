@@ -196,6 +196,7 @@ button.warn { background:linear-gradient(90deg,#e2a92f,#d29922,#e2a92f); backgro
 .muted { color:var(--muted); }
 .rep { background:#b35c00; color:#fff; font-size:11px; font-weight:700; padding:1px 7px; border-radius:4px; }
 .rep.tor { background:#555; }
+.rep.phish { background:#8e2a8e; }
 .ai-row td { background:rgba(80,120,255,.07); border-top:none; }
 .ai-tag { font-size:11px; font-weight:700; color:#7f9cff; }
 .ai-text { white-space:pre-wrap; font-size:13px; margin-top:4px; }

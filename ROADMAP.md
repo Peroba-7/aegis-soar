@@ -3,14 +3,14 @@
 Estado atual: API + dashboard, guardrails, playbooks, maquina de estados,
 auditoria SHA-256, SQLite, rollback por TTL, autenticacao por papeis,
 deduplicacao, integracao com o NetSentinel, KEV/EPSS, correlacao, metricas,
-Telegram, reputacao de IP, IA local, Docker e CI. 96 testes. Tudo no GitHub.
+Telegram, reputacao de IP e de dominio, IA local, Docker e CI. 116 testes. Tudo no GitHub.
 
 > Nota: manter o Aegis SEPARADO do relatorio de pentest (nao integrar os dois).
 
 ## 1. Enxergar mais (inteligencia sobre o incidente)
 - [x] Enriquecimento por CVE: CISA KEV (explorada ativamente) + FIRST EPSS (probabilidade)
 - [x] Reputacao de IP por listas publicas locais (Feodo, Spamhaus DROP, blocklist.de, Tor)
-- [ ] Reputacao de dominio: Destroylist (phishdestroy, MIT), lista primary_active, baixada localmente como as de IP
+- [x] Reputacao de dominio: Destroylist (phishdestroy, MIT), lista primary_active, baixada localmente como as de IP
 - [ ] Enriquecimento de IP: pais, ASN, AbuseIPDB (com chave opcional)
 - [x] Resumo e sugestao por IA local (Ollama), so consultivo e auditado
 - [x] Correlacao: campanhas por CVE ou tipo de evento numa janela

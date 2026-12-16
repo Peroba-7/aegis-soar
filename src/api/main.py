@@ -20,7 +20,7 @@ from src.domain.models import IncidentInput, IncidentRecord
 from src.domain.state_machine import InvalidStateTransitionError
 from src.engine import IncidentNotFoundError, Orchestrator, load_playbooks
 from src.engine.orchestrator import SummaryDisabledError
-from src.enrichment import IPReputation, ThreatIntel
+from src.enrichment import DomainReputationChecker, IPReputation, ThreatIntel
 from src.executors import build_executor
 from src.notifications import TelegramNotifier
 from src.security.auth import KeyStore, Principal, Role
@@ -51,6 +51,10 @@ def build_orchestrator(settings: Settings) -> Orchestrator:
     if settings.reputation_enabled:
         cache_dir = Path(settings.database).parent if settings.database else Path("data")
         reputation = IPReputation(cache_dir, ttl_seconds=settings.reputation_ttl_seconds)
+    domain_reputation = None
+    if settings.domain_reputation_enabled:
+        cache_dir = Path(settings.database).parent if settings.database else Path("data")
+        domain_reputation = DomainReputationChecker(cache_dir, ttl_seconds=settings.domain_reputation_ttl_seconds)
     summarizer = None
     if settings.ai_enabled:
         summarizer = OllamaSummarizer(settings.ai_ollama_url, settings.ai_model, settings.ai_timeout_seconds,
@@ -67,6 +71,7 @@ def build_orchestrator(settings: Settings) -> Orchestrator:
         intel=intel,
         alerter=notifier,
         reputation=reputation,
+        domain_reputation=domain_reputation,
         summarizer=summarizer,
         epss_high_threshold=settings.epss_high_threshold,
         epss_medium_threshold=settings.epss_medium_threshold,
@@ -175,6 +180,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "enrichment": settings.enrichment_enabled,
             "telegram": getattr(soar, "telegram", None) is not None,
             "reputation": soar.reputation is not None,
+            "domain_reputation": soar.domain_reputation is not None,
             "ai": soar.summarizer is not None,
         }
 

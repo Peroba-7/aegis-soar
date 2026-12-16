@@ -38,6 +38,7 @@ def incident_facts(incident: IncidentRecord) -> dict[str, Any]:
     """Só os fatos relevantes, em formato estável (sem texto livre de terceiros)."""
     e = incident.enrichment or {}
     r = incident.reputation or {}
+    d = incident.domain_reputation or {}
     c = incident.correlation or {}
     return {
         "id": incident.incident_id,
@@ -53,6 +54,8 @@ def incident_facts(incident: IncidentRecord) -> dict[str, Any]:
         "cve_ligada_a_ransomware": e.get("kev_ransomware"),
         "epss": e.get("epss_score"),
         "reputacao_ip": r.get("labels") or None,
+        "dominio": incident.domain,
+        "dominio_listado_phishing": d.get("listed") if d else None,
         "campanha_ips_relacionados": c.get("count"),
         "guardrails": incident.guardrail_reason,
     }

@@ -1,12 +1,41 @@
 from __future__ import annotations
 
 import ipaddress
+import re
 from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 from uuid import uuid4
 
 from pydantic import BaseModel, Field, field_validator
+
+_DOMAIN_RE = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$")
+
+
+def normalize_domain(value: str | None) -> str | None:
+    """Deixa o domínio num formato só: minúsculo, sem esquema, porta, caminho ou ponto final.
+
+    Aceita também a forma "desarmada" usada em relatórios (golpe[.]com).
+    Retorna None se não parecer um domínio (inclusive se for um IP).
+    """
+    if not value:
+        return None
+    text = str(value).strip().lower().replace("[.]", ".").replace("(.)", ".")
+    text = re.sub(r"^[a-z][a-z0-9+.-]*://", "", text)   # http://, hxxps://
+    text = re.split(r"[/?#]", text, maxsplit=1)[0]
+    text = text.rsplit("@", 1)[-1].split(":", 1)[0].strip(".")
+    if text.startswith("*."):
+        text = text[2:]
+    try:
+        ipaddress.ip_address(text)
+        return None
+    except ValueError:
+        pass
+    try:
+        text = text.encode("idna").decode("ascii")
+    except UnicodeError:
+        return None
+    return text if _DOMAIN_RE.match(text) else None
 
 
 class IncidentState(str, Enum):
@@ -60,6 +89,8 @@ class IncidentInput(BaseModel):
     recommended_action: ActionType = ActionType.BLOCK_IP_TEMP
     ttl_seconds: int = Field(default=1800, ge=60, le=86400)
     cve: str | None = Field(default=None, examples=["CVE-2021-44228"])
+    domain: str | None = Field(default=None, description="Domínio envolvido (ex.: phishing)",
+                               examples=["login-banco-seguro.com"])
     metadata: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("target_ip")
@@ -70,6 +101,16 @@ class IncidentInput(BaseModel):
         except ValueError as exc:
             raise ValueError(f"Endereço IP inválido: '{value}'") from exc
         return value.strip()
+
+    @field_validator("domain")
+    @classmethod
+    def _valid_domain(cls, value: str | None) -> str | None:
+        if value is None or not str(value).strip():
+            return None
+        domain = normalize_domain(value)
+        if domain is None:
+            raise ValueError(f"Domínio inválido: '{value}'")
+        return domain
 
 
 class IncidentRecord(BaseModel):
@@ -90,8 +131,10 @@ class IncidentRecord(BaseModel):
     occurrences: int = 1
     last_seen_at: datetime | None = None
     cve: str | None = None
+    domain: str | None = None
     enrichment: dict[str, Any] | None = None
     correlation: dict[str, Any] | None = None
     reputation: dict[str, Any] | None = None
+    domain_reputation: dict[str, Any] | None = None
     ai_summary: dict[str, Any] | None = None
     history: list[dict[str, Any]] = Field(default_factory=list)

@@ -41,6 +41,9 @@ class Settings:
     # Reputação de IP por listas públicas (desligado nos testes).
     reputation_enabled: bool = False
     reputation_ttl_seconds: float = 6 * 3600.0
+    # Reputação de domínio pela Destroylist (desligado nos testes).
+    domain_reputation_enabled: bool = False
+    domain_reputation_ttl_seconds: float = 6 * 3600.0
     # Resumo de incidente por IA local via Ollama (desligado nos testes).
     ai_enabled: bool = False
     ai_ollama_url: str = "http://127.0.0.1:11434"
@@ -63,6 +66,7 @@ def load_settings(path: Path | None = None) -> Settings:
     enrich = raw.get("enrichment") or {}
     tg = raw.get("telegram") or {}
     rep = raw.get("reputation") or {}
+    dom = raw.get("domain_reputation") or {}
     ai = raw.get("ai") or {}
     database = storage.get("database")
     if database and database != ":memory:" and not Path(database).is_absolute():
@@ -87,6 +91,8 @@ def load_settings(path: Path | None = None) -> Settings:
         telegram_alert_min_severity=(tg.get("alert_min_severity") or defaults.telegram_alert_min_severity).upper(),
         reputation_enabled=bool(rep.get("enabled", False)),
         reputation_ttl_seconds=float(rep.get("ttl_hours", 6)) * 3600.0,
+        domain_reputation_enabled=bool(dom.get("enabled", False)),
+        domain_reputation_ttl_seconds=float(dom.get("ttl_hours", 6)) * 3600.0,
         ai_enabled=bool(ai.get("enabled", False)),
         # AEGIS_OLLAMA_URL vence o arquivo (usado no Docker: host.docker.internal).
         ai_ollama_url=os.environ.get("AEGIS_OLLAMA_URL") or ai.get("ollama_url") or defaults.ai_ollama_url,

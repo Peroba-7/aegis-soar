@@ -48,6 +48,13 @@ reputation:
   enabled: true
   ttl_hours: 6          # de quanto em quanto tempo rebaixar as listas
 
+domain_reputation:
+  # Reputação de domínio pela Destroylist (PhishDestroy, licença MIT): domínios de
+  # phishing e golpe. Usa só a lista curada "primary_active", baixada e consultada
+  # localmente. Só vale quando o sensor envia o campo "domain" no incidente.
+  enabled: true
+  ttl_hours: 6
+
 ai:
   # Resumo + sugestão de cada incidente por IA LOCAL (Ollama). Nada sai da máquina.
   # A IA só sugere: nunca aprova nem executa nada. Botão "🤖 IA" no painel.

@@ -33,6 +33,9 @@ def format_alert(incident: IncidentRecord) -> str:
         f"IP: <code>{html.escape(incident.target_ip)}</code>",
         f"Evento: {html.escape(incident.event_type)} · sensor {html.escape(incident.source_sensor)}",
     ]
+    if incident.domain:
+        # Domínio "desarmado" (golpe[.]com) para ninguém abrir sem querer pelo Telegram.
+        lines.append(f"Domínio: <code>{html.escape(incident.domain.replace('.', '[.]'))}</code>")
     e = incident.enrichment or {}
     if e.get("known_exploited"):
         tag = "explorada ativamente (KEV)"
@@ -44,6 +47,9 @@ def format_alert(incident: IncidentRecord) -> str:
     r = incident.reputation or {}
     if r.get("listed"):
         lines.append(f"☠️ Reputação: {html.escape('; '.join(r.get('labels') or []))}")
+    d = incident.domain_reputation or {}
+    if d.get("listed"):
+        lines.append(f"🎣 Domínio: {html.escape(d.get('label') or 'listado')}")
     if incident.correlation and incident.correlation.get("count", 0) >= 2:
         lines.append(f"🔗 Campanha: {incident.correlation['count']} IPs")
     if incident.occurrences > 1:

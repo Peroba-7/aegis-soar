@@ -142,6 +142,12 @@ function reputationBadge(i) {
   return ` <span class="${tor ? "rep tor" : "rep"}" title="${esc(r.note || "")}">${tor ? "TOR" : "REPUTAÇÃO"}</span>`;
 }
 
+function domainBadge(i) {
+  const d = i.domain_reputation;
+  if (!d || !d.listed) return "";
+  return ` <span class="rep phish" title="${esc(d.domain)}: ${esc(d.note || "")}">PHISHING</span>`;
+}
+
 function campaignBadge(i) {
   const c = i.correlation;
   if (!c || (c.count || 0) < 2) return "";
@@ -156,7 +162,7 @@ function renderIncidents(list) {
       <td>${esc(i.source_sensor)}<br><small>${esc(i.event_type)}</small></td>
       <td>${esc(i.target_ip)}${i.occurrences > 1 ? ` <span class="count" title="Visto ${i.occurrences} vezes">×${i.occurrences}</span>` : ""}</td>
       <td class="sev-${esc(i.severity)}">${esc(i.severity)}</td>
-      <td>${threatBadges(i)}${reputationBadge(i)}${campaignBadge(i)}</td>
+      <td>${threatBadges(i)}${reputationBadge(i)}${domainBadge(i)}${campaignBadge(i)}</td>
       <td><span class="pill s-${esc(i.state)}">${esc(i.state)}</span></td>
       <td><small>${esc(reason(i))}</small></td>
       <td>${(canAct() ? ACTIONS[i.state] || [] : []).map(([a, l, c]) =>
